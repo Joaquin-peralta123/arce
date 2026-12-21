@@ -560,9 +560,27 @@ body.authing{overflow:hidden}
 /* six sections in the phone bottom bar */
 @media (max-width:860px){ .navbtn{min-width:0;padding:6px 1px;gap:3px;white-space:nowrap} }
 @media (max-width:400px){ .navbtn{font-size:10px;letter-spacing:-.01em} }
+
+/* ---------- splash: icon fills up while loading ---------- */
+.splash{position:fixed;inset:0;z-index:400;background:#0B0D10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .35s ease .2s,visibility 0s linear .55s}
+.splash.done{opacity:0;visibility:hidden}
+.splash-ic{position:relative;width:116px;height:116px}
+.splash-l{position:absolute;inset:0}
+.splash-l svg{width:100%;height:100%;display:block}
+.splash-fill{animation:splashFill 1.9s cubic-bezier(.45,.05,.4,1) infinite}
+.splash.done .splash-ic{transform:scale(1.06);transition:transform .3s ease}
+.splash.done .splash-fill{animation:none;clip-path:polygon(0% -9%, 20% -13%, 40% -15%, 60% -11%, 80% -9%, 100% -13%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% -9%, 20% -13%, 40% -15%, 60% -11%, 80% -9%, 100% -13%, 100% 100%, 0% 100%)}
+.splash-word{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:-.02em;color:#F2F4F7;line-height:1}
+.splash-word span{color:#C8F135}
+@keyframes splashFill{0%{clip-path:polygon(0% 107%, 20% 103%, 40% 101%, 60% 105%, 80% 107%, 100% 103%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 107%, 20% 103%, 40% 101%, 60% 105%, 80% 107%, 100% 103%, 100% 100%, 0% 100%)}25%{clip-path:polygon(0% 75%, 20% 79%, 40% 81%, 60% 77%, 80% 75%, 100% 79%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 75%, 20% 79%, 40% 81%, 60% 77%, 80% 75%, 100% 79%, 100% 100%, 0% 100%)}50%{clip-path:polygon(0% 53%, 20% 49%, 40% 47%, 60% 51%, 80% 53%, 100% 49%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 53%, 20% 49%, 40% 47%, 60% 51%, 80% 53%, 100% 49%, 100% 100%, 0% 100%)}75%{clip-path:polygon(0% 17%, 20% 21%, 40% 23%, 60% 19%, 80% 17%, 100% 21%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 17%, 20% 21%, 40% 23%, 60% 19%, 80% 17%, 100% 21%, 100% 100%, 0% 100%)}88%{clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%)}100%{clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%)}}
+@media (prefers-reduced-motion:reduce){.splash-fill{animation-duration:4s}}
 </style>
 </head>
 <body>
+<div class="splash" id="splash" role="status" aria-label="Cargando Arce">
+  <div class="splash-ic"><div class="splash-l"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="21" fill="#0B0D10"/><g transform="translate(4 4) scale(.92)"><path d="M40 50 H60" stroke="#353C47" stroke-width="9" stroke-linecap="round"/><path d="M41 23 C35 15 24 15 20 22 C12 23 8 32 12 39 C6 44 6 55 12 59 C8 67 13 76 21 76 C25 84 36 84 41 77 Z" fill="#232831" stroke="#232831" stroke-width="2" stroke-linejoin="round"/><path d="M 59 23 C 65 15 76 15 80 22 C 88 23 92 32 88 39 C 94 44 94 55 88 59 C 92 67 87 76 79 76 C 75 84 64 84 59 77 Z" fill="#232831" stroke="#232831" stroke-width="2" stroke-linejoin="round"/><path d="M23 29 C28 27 32 31 31 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 77 29 C 72 27 68 31 69 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M14 47 C20 44 26 49 33 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 86 47 C 80 44 74 49 67 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M19 64 C24 61 31 65 29 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 81 64 C 76 61 69 65 71 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/></g></svg></div><div class="splash-l splash-fill"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(4 4) scale(.92)"><path d="M40 50 H60" stroke="#F2F4F7" stroke-width="9" stroke-linecap="round"/><path d="M41 23 C35 15 24 15 20 22 C12 23 8 32 12 39 C6 44 6 55 12 59 C8 67 13 76 21 76 C25 84 36 84 41 77 Z" fill="#C8F135" stroke="#C8F135" stroke-width="2" stroke-linejoin="round"/><path d="M 59 23 C 65 15 76 15 80 22 C 88 23 92 32 88 39 C 94 44 94 55 88 59 C 92 67 87 76 79 76 C 75 84 64 84 59 77 Z" fill="#C8F135" stroke="#C8F135" stroke-width="2" stroke-linejoin="round"/><path d="M23 29 C28 27 32 31 31 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 77 29 C 72 27 68 31 69 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M14 47 C20 44 26 49 33 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 86 47 C 80 44 74 49 67 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M19 64 C24 61 31 65 29 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 81 64 C 76 61 69 65 71 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/></g></svg></div></div>
+  <div class="splash-word">arce<span>.</span></div>
+</div>
 <div class="app">
   <nav class="nav" aria-label="Secciones">
     <div class="brand">
@@ -587,7 +605,7 @@ body.authing{overflow:hidden}
 <div class="restbar" id="restbar"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="fb.js"></script>
-<div class="auth" id="auth"><div class="auth-in"><p class="muted">Cargando…</p></div></div>
+<div class="auth" id="auth" hidden></div>
 
 <script>
 "use strict";
@@ -764,7 +782,7 @@ function listen(uid, name) {
     Object.keys(Cloud.timers).forEach(k => { const [u, id] = k.split("/"); if (u !== uid || id === "profile") return; if (App.sessions[id]) sessions[id] = App.sessions[id]; else delete sessions[id]; });
     if (typeof Live !== "undefined" && Live.s && sessions[Live.s.id]) sessions[Live.s.id] = Live.s;
     App.sessions = sessions; saveLocal(); if (!snap.metadata.fromCache && !Object.keys(Cloud.timers).length) setSync("cloud");
-    render();
+    render(); hideSplash();
   }, fbErr));
   Cloud.unsub.push(F.onSnapshot(F.doc(db, "users", uid), snap => {
     if (Cloud.uid !== uid) return;
@@ -783,9 +801,17 @@ function startMine() {
   Cloud.unsubMine.push(F.onSnapshot(F.query(F.collection(db, "invites"), F.where("coachUid", "==", me)), snap => { Cloud.invites = snap.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); rr(); }, () => { }));
 }
 
+/* ----- splash (icon fills while loading) ----- */
+function hideSplash() {
+  const el = document.getElementById("splash"); if (!el || el.dataset.closing) return; el.dataset.closing = "1";
+  const wait = Math.max(0, 900 - performance.now()); // let the fill be seen at least once briefly
+  setTimeout(() => { el.classList.add("done"); setTimeout(() => el.remove(), 700); }, wait);
+}
+
 /* ----- sign-in ----- */
 async function initFirebase() {
   if (!window.FB) { Auth.msg = "No se pudo cargar la app. Revisa tu conexión y vuelve a abrirla."; showAuth(); return; }
+  setTimeout(hideSplash, 8000); // safety net: never leave the splash up
   const F = FB, app = F.initializeApp(FBCFG);
   Cloud.auth = F.getAuth(app);
   try { Cloud.db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
@@ -804,7 +830,7 @@ async function onSignedIn(user) {
     catch (e) { Auth.msg = "No se pudo crear tu cuenta. Revisa tu conexión e inténtalo de nuevo."; Auth.mode = "in"; showAuth(); return; }
   }
   Auth.busy = false; Auth.msg = ""; hideAuth();
-  startMine(); listen(user.uid);
+  startMine(); listen(user.uid); setTimeout(hideSplash, 4000);
   if (Auth.pendingCode) { const c = Auth.pendingCode; Auth.pendingCode = null; setTimeout(() => redeem(c), 600); }
 }
 function onSignedOut() {
@@ -823,7 +849,7 @@ function authErr(e) {
 }
 function showAuth() {
   const el = $("#auth"), keep = { e: ($("#auEmail") || {}).value, p: ($("#auPass") || {}).value, n: ($("#auName") || {}).value };
-  el.hidden = false; document.body.classList.add("authing");
+  el.hidden = false; document.body.classList.add("authing"); hideSplash();
   const up = Auth.mode === "up", consent = Auth.mode === "consent";
   const logo = `<svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0B0D10"/>${APP_ICON_INNER}</svg>`;
   const consentTxt = `Acepto que Arce guarde mis entrenamientos, medidas y peso para mostrarme mi progreso, y que solo los vean los entrenadores que yo vincule. Puedo desvincularlos o borrar mis datos cuando quiera.`;
@@ -868,7 +894,9 @@ async function authGoogle() {
   if (Auth.mode === "up") { const c = $("#auConsent"); Auth.consent = !!(c && c.checked); const n = $("#auName"); Auth.name = n ? n.value.trim() : ""; }
   Auth.msg = ""; Auth.busy = true; showAuth();
   const standalone = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-  try { if (standalone) await F.signInWithRedirect(Cloud.auth, prov); else await F.signInWithPopup(Cloud.auth, prov); }
+  // Redirect only works well when the app is served from Firebase Hosting (same site as the sign-in helper)
+  const sameSite = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
+  try { if (standalone && sameSite) await F.signInWithRedirect(Cloud.auth, prov); else await F.signInWithPopup(Cloud.auth, prov); }
   catch (e) {
     if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e && e.code)) { try { await F.signInWithRedirect(Cloud.auth, prov); return; } catch (e2) { e = e2; } }
     Auth.busy = false; Auth.msg = authErr(e); showAuth();
