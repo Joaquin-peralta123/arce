@@ -744,7 +744,9 @@ const myName = () => (Cloud.meDoc && Cloud.meDoc.name) || (Cloud.me && (Cloud.me
 const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
 
 function setSync(s, text) {
-  App.sync = s;
+  App.sync = s; clearTimeout(Cloud.syncT);
+  // no answer from the server in a while: say so instead of spinning forever
+  if (s === "wait") Cloud.syncT = setTimeout(() => { if (App.sync === "wait") setSync("local", "Guardado aquí; falta confirmar en la nube"); }, 12000);
   const el = $("#sync"); if (!el) return;
   el.dataset.s = s;
   el.querySelector("span").textContent = text || { local: "Guardado en este dispositivo", cloud: "Sincronizado en tu cuenta", wait: "Sincronizando…", error: "Sin conexión; se guarda al volver" }[s];
@@ -797,12 +799,17 @@ function listen(uid, name) {
   Cloud.uid = uid; Cloud.view = other ? { uid, name: name || "Alumno" } : null;
   App.sessions = {}; App.profile = defaultProfile(); loadLocal(); if (other) overlayMine();
   applyTheme(); render(); setSync("wait");
-  Cloud.unsub.push(F.onSnapshot(F.collection(db, "users", uid, "sessions"), snap => {
+  let seen = false;
+  // includeMetadataChanges: without it, data equal to the cached copy never reports that the server confirmed it
+  Cloud.unsub.push(F.onSnapshot(F.collection(db, "users", uid, "sessions"), { includeMetadataChanges: true }, snap => {
     if (Cloud.uid !== uid) return;
+    const synced = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites && !Object.keys(Cloud.timers).length;
+    if (seen && snap.docChanges && !snap.docChanges().length) { if (synced) setSync("cloud"); return; } // nothing new to draw
+    seen = true;
     const sessions = {}; snap.docs.forEach(d => { sessions[d.id] = d.data(); });
     Object.keys(Cloud.timers).forEach(k => { const [u, id] = k.split("/"); if (u !== uid || id === "profile") return; if (App.sessions[id]) sessions[id] = App.sessions[id]; else delete sessions[id]; });
     if (typeof Live !== "undefined" && Live.s && sessions[Live.s.id]) sessions[Live.s.id] = Live.s;
-    App.sessions = sessions; saveLocal(); if (!snap.metadata.fromCache && !Object.keys(Cloud.timers).length) setSync("cloud");
+    App.sessions = sessions; saveLocal(); if (synced) setSync("cloud");
     render(); hideSplash();
   }, fbErr));
   Cloud.unsub.push(F.onSnapshot(F.doc(db, "users", uid), snap => {
