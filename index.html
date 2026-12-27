@@ -152,6 +152,18 @@ textarea.in{min-height:72px;resize:vertical}
 .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:999px}
 .meter i.plan{background:transparent;border:2px dashed var(--ink-3)}
 .ci-row{display:grid;grid-template-columns:140px 1fr;align-items:center;gap:10px;margin:8px 0}
+.ci-q{margin-top:16px}.ci-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ci-h b{font-weight:600}
+.ci5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.ci5 button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-family:var(--display);font-size:18px;font-weight:600}
+.ci5 button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);font-weight:700}
+.ci-ends{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--ink-3)}
+.ci-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ci-dot{width:14px;height:14px;flex:none;border-radius:99px;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+.ci-state{font-family:var(--display);font-size:20px;font-weight:700;color:var(--c)}
+.ci-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.ci-chip{background:var(--surface-2);border-radius:10px;padding:7px 4px;text-align:center}.ci-chip small{display:block;font-size:11px;color:var(--ink-3)}.ci-chip b{font-family:var(--display);font-size:15px}
+.ci-sug{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;background:color-mix(in srgb,var(--c) 12%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.ci-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.ci-acts .btn{flex:1 1 140px;min-height:44px}
 @media (max-width:520px){.ci-row{grid-template-columns:1fr}}
 .ring{width:88px;height:88px;flex:none}
 
@@ -574,6 +586,15 @@ body.authing{overflow:hidden}
 .splash-word span{color:#C8F135}
 @keyframes splashFill{0%{clip-path:polygon(0% 107%, 20% 103%, 40% 101%, 60% 105%, 80% 107%, 100% 103%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 107%, 20% 103%, 40% 101%, 60% 105%, 80% 107%, 100% 103%, 100% 100%, 0% 100%)}25%{clip-path:polygon(0% 75%, 20% 79%, 40% 81%, 60% 77%, 80% 75%, 100% 79%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 75%, 20% 79%, 40% 81%, 60% 77%, 80% 75%, 100% 79%, 100% 100%, 0% 100%)}50%{clip-path:polygon(0% 53%, 20% 49%, 40% 47%, 60% 51%, 80% 53%, 100% 49%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 53%, 20% 49%, 40% 47%, 60% 51%, 80% 53%, 100% 49%, 100% 100%, 0% 100%)}75%{clip-path:polygon(0% 17%, 20% 21%, 40% 23%, 60% 19%, 80% 17%, 100% 21%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% 17%, 20% 21%, 40% 23%, 60% 19%, 80% 17%, 100% 21%, 100% 100%, 0% 100%)}88%{clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%)}100%{clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%);-webkit-clip-path:polygon(0% -3%, 20% -7%, 40% -9%, 60% -5%, 80% -3%, 100% -7%, 100% 100%, 0% 100%)}}
 @media (prefers-reduced-motion:reduce){.splash-fill{animation-duration:4s}}
+
+/* ---------- administration ---------- */
+.adm-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.adm-seg{flex-wrap:wrap;margin-bottom:12px}
+.adm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin:14px 0}
+.adm-row[hidden]{display:none}
+.adm-tags{display:flex;flex-wrap:wrap;gap:6px}.adm-tags span{font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2)}
+.adm-tags .off{color:var(--bad)}.btn.adm-del{color:var(--bad)}
+@media (max-width:560px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -714,7 +735,7 @@ const FBCFG = {
 // On Firebase Hosting, sign in through the same site (Safari blocks the cross-site helper)
 if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) FBCFG.authDomain = location.hostname;
 
-const Cloud = { db: null, auth: null, me: null, uid: null, timers: {}, chains: {}, unsub: [], unsubMine: [], myProfile: null, meDoc: null, view: null, athletes: [], coaches: [], invites: [], stats: {}, statsBusy: {} };
+const Cloud = { db: null, auth: null, me: null, uid: null, timers: {}, chains: {}, unsub: [], unsubMine: [], myProfile: null, meDoc: null, view: null, athletes: [], coaches: [], invites: [], stats: {}, statsBusy: {}, admin: false, dir: null, dirBusy: false, dirErr: "", dirKey: "", got: {} };
 const Auth = { mode: "in", consent: false, name: "", msg: "", busy: false, pendingCode: null };
 const viewingOther = () => !!(Cloud.me && Cloud.uid && Cloud.uid !== Cloud.me.uid);
 const COACH_FIELDS = ["phases", "restDays"]; // what a coach may change in an athlete's profile
@@ -795,10 +816,25 @@ function listen(uid, name) {
 function startMine() {
   Cloud.unsubMine.forEach(f => { try { f(); } catch (e) { } }); Cloud.unsubMine = [];
   const F = FB, db = Cloud.db, me = Cloud.me.uid, rr = () => { if (["alumnos", "ajustes"].includes(App.route) || viewingOther()) render(); };
-  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "users", me), snap => { const d = snap.data() || {}; Cloud.meDoc = d; Cloud.myProfile = clone(d.profile || {}); if (viewingOther()) { overlayMine(); applyTheme(); } rr(); }, () => { }));
-  Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "athletes"), snap => { Cloud.athletes = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))); rr(); }, () => { }));
-  Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "coaches"), snap => { Cloud.coaches = snap.docs.map(d => ({ uid: d.id, ...d.data() })); rr(); }, () => { }));
+  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "users", me), snap => { const d = snap.data() || {}; Cloud.meDoc = d; Cloud.got.me = 1; touchDir(); Cloud.myProfile = clone(d.profile || {}); if (viewingOther()) { overlayMine(); applyTheme(); } rr(); }, () => { }));
+  Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "athletes"), snap => { Cloud.athletes = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))); Cloud.got.ath = 1; touchDir(); rr(); }, () => { }));
+  Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "coaches"), snap => { Cloud.coaches = snap.docs.map(d => ({ uid: d.id, ...d.data() })); Cloud.got.co = 1; touchDir(); rr(); }, () => { }));
   Cloud.unsubMine.push(F.onSnapshot(F.query(F.collection(db, "invites"), F.where("coachUid", "==", me)), snap => { Cloud.invites = snap.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); rr(); }, () => { }));
+  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "admins", me), snap => { const was = Cloud.admin; Cloud.admin = snap.exists(); if (was !== Cloud.admin) { if (App.route === "admin") render(); else rr(); } }, () => { Cloud.admin = false; }));
+  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "blocked", me), snap => { if (snap.exists()) kickOut(); }, () => { }));
+}
+const SUSPENDED = "Tu cuenta está suspendida. Si crees que es un error, habla con quien te compartió Arce.";
+function kickOut() { Auth.msg = SUSPENDED; Auth.pendingCode = null; if (typeof Live !== "undefined") Live.s = null; FB.signOut(Cloud.auth); }
+// This account's own card in the admin's directory: name, email, dates and how many links. No training data.
+function touchDir() {
+  if (!(Cloud.got.me && Cloud.got.ath && Cloud.got.co) || !Cloud.me) return;
+  clearTimeout(Cloud.dirTimer);
+  Cloud.dirTimer = setTimeout(() => {
+    if (!Cloud.me) return;
+    const card = { name: myName().slice(0, 120), email: Cloud.me.email, createdAt: (Cloud.meDoc && Cloud.meDoc.createdAt) || 0, athletes: Cloud.athletes.length, coaches: Cloud.coaches.length };
+    const key = Cloud.me.uid + JSON.stringify(card); if (key === Cloud.dirKey) return; Cloud.dirKey = key;
+    FB.setDoc(FB.doc(Cloud.db, "directory", Cloud.me.uid), { ...card, lastSeen: Date.now() }).catch(() => { Cloud.dirKey = ""; });
+  }, 1500);
 }
 
 /* ----- splash (icon fills while loading) ----- */
@@ -822,6 +858,7 @@ async function initFirebase() {
 async function onSignedIn(user) {
   const F = FB, ref = F.doc(Cloud.db, "users", user.uid);
   Cloud.me = { uid: user.uid, email: user.email || "", name: user.displayName || Auth.name || "" };
+  try { const bl = await F.getDoc(F.doc(Cloud.db, "blocked", user.uid)); if (bl.exists()) { kickOut(); return; } } catch (e) { }
   let snap = null; try { snap = await F.getDoc(ref); } catch (e) { snap = null; }
   if (snap && !snap.exists()) {
     if (!Auth.consent) { Auth.mode = "consent"; showAuth(); return; }
@@ -835,7 +872,7 @@ async function onSignedIn(user) {
 }
 function onSignedOut() {
   [...Cloud.unsub, ...Cloud.unsubMine].forEach(f => { try { f(); } catch (e) { } }); Cloud.unsub = []; Cloud.unsubMine = [];
-  Cloud.me = null; Cloud.uid = null; Cloud.view = null; Cloud.athletes = []; Cloud.coaches = []; Cloud.invites = []; Cloud.stats = {};
+  Cloud.me = null; Cloud.uid = null; Cloud.view = null; Cloud.athletes = []; Cloud.coaches = []; Cloud.invites = []; Cloud.stats = {}; Cloud.admin = false; Cloud.dir = null; Cloud.dirErr = ""; Cloud.dirKey = ""; Cloud.got = {}; clearTimeout(Cloud.dirTimer); if (App.route === "admin") App.route = "hoy";
   App.sessions = {}; App.profile = defaultProfile(); applyTheme();
   Auth.mode = "in"; Auth.consent = false; Auth.name = "";
   Auth.busy = false; showAuth(); view.innerHTML = "";
@@ -852,7 +889,7 @@ function showAuth() {
   el.hidden = false; document.body.classList.add("authing"); hideSplash();
   const up = Auth.mode === "up", consent = Auth.mode === "consent";
   const logo = `<svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0B0D10"/>${APP_ICON_INNER}</svg>`;
-  const consentTxt = `Acepto que Arce guarde mis entrenamientos, medidas y peso para mostrarme mi progreso, y que solo los vean los entrenadores que yo vincule. Puedo desvincularlos o borrar mis datos cuando quiera.`;
+  const consentTxt = `Acepto que Arce guarde mis entrenamientos, medidas y peso para mostrarme mi progreso, y que solo los vean los entrenadores que yo vincule. Puedo desvincularlos o borrar mis datos cuando quiera. Quien administra Arce ve mi nombre, correo, último uso y si entreno a otras personas.`;
   el.innerHTML = `<div class="auth-in">
     <div class="auth-brand">${logo}<div><b>arce<span style="color:var(--primary)">.</span></b><small>Apunta · Revisa · Corrige · Evoluciona</small></div></div>
     ${consent ? `<h1 class="auth-h">Un paso más</h1><p class="sub" style="margin:0">Es la primera vez que entras con ${esc((Cloud.auth && Cloud.auth.currentUser && Cloud.auth.currentUser.email) || "esta cuenta")}.</p>
@@ -926,6 +963,16 @@ const AUTH_ACT = {
     askConfirm("Quitar alumno", `Dejarás de ver los entrenamientos de ${at.name || "este alumno"}. Sus datos y las sesiones que le planificaste se quedan en su cuenta.`, "Quitar", async () => {
       const F = FB, b = F.writeBatch(Cloud.db); b.delete(F.doc(Cloud.db, "users", Cloud.me.uid, "athletes", at.uid)); b.delete(F.doc(Cloud.db, "users", at.uid, "coaches", Cloud.me.uid));
       try { await b.commit(); if (Cloud.uid === at.uid) exitView(); toast("Alumno quitado"); } catch (e) { toast("No se pudo quitar"); } }); },
+  "adm-open": () => { go("admin"); loadDir(); },
+  "adm-back": () => go("ajustes"),
+  "adm-refresh": () => loadDir(),
+  "adm-filter": a => { App.admF = a.dataset.v; render(); },
+  "adm-block": a => { const u = dirOf(a.dataset.uid); if (!u) return;
+    askConfirm("Suspender cuenta", `${u.name || u.email} no podrá entrar a Arce ni ver o guardar datos. No se borra nada y puedes reactivarla cuando quieras.`, "Suspender", () => admDo(() => blockDoc(u), "Cuenta suspendida")); },
+  "adm-unblock": a => { const u = dirOf(a.dataset.uid); if (!u) return;
+    askConfirm("Reactivar cuenta", u.erased ? `${u.name || u.email} podrá volver a entrar y empezar de cero. Sus datos anteriores ya se eliminaron.` : `${u.name || u.email} podrá volver a entrar y encontrará sus datos como estaban.`, "Reactivar", () => admDo(() => FB.deleteDoc(FB.doc(Cloud.db, "blocked", u.uid)), "Cuenta reactivada")); },
+  "adm-erase": a => { const u = dirOf(a.dataset.uid); if (!u) return;
+    askConfirm("Eliminar cuenta", `Se borrarán para siempre los entrenamientos, rutinas, medidas y vínculos de ${u.name || "esta persona"} (${u.email}). No podrá volver a entrar. Esto no se puede deshacer.`, "Eliminar para siempre", () => admDo(() => eraseAccount(u), "Cuenta eliminada")); },
   "inv-copy": async () => { const t = inviteText(App.inviteCode); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { } toast(ok ? "Invitación copiada" : "No se pudo copiar"); },
   "inv-share": async () => { try { await navigator.share({ text: inviteText(App.inviteCode) }); } catch (e) { } }
 };
@@ -1034,10 +1081,70 @@ function accountPanel() {
     <h3 style="margin-top:6px">Mis entrenadores</h3>
     ${cs.length ? cs.map(c => `<div class="row" style="align-items:center"><span class="avatar sm">${esc(initials(c.name))}</span><span style="flex:1;min-width:0">${esc(c.name || "Entrenador")}<span class="muted" style="font-size:13px"> · desde ${esc(fmtShort(new Date(c.since || Date.now()).toISOString().slice(0, 10)))}</span></span><button class="btn small ghost" data-act="co-unlink" data-uid="${esc(c.uid)}">Desvincular</button></div>`).join("") : `<p class="muted" style="margin:0;font-size:14px">No tienes entrenadores vinculados. Si alguien te entrena, pídele su código.</p>`}
     <div class="row" style="align-items:flex-end"><label class="f" style="flex:1">Código de un entrenador<input class="in" id="acCode" placeholder="Ej: K7M2QX" autocapitalize="characters" autocomplete="off"></label><button class="btn" data-act="ac-redeem">Vincular</button></div>
-    <button class="btn ghost" data-act="ac-out" style="align-self:flex-start">Cerrar sesión</button></section>`;
+    <p class="muted" style="margin:0;font-size:13px">Tus entrenamientos y medidas los ven en Arce solo los entrenadores que vinculas. Quien administra Arce ve tu nombre, correo, último uso y si entrenas a otras personas.</p>
+    <button class="btn ghost" data-act="ac-out" style="align-self:flex-start">Cerrar sesión</button></section>
+    ${Cloud.admin ? `<section class="panel stack"><h3>Administración</h3><p class="muted" style="margin:0;font-size:14px">Revisa quiénes usan Arce, quiénes entrenan a otras personas, y suspende o elimina cuentas.</p><button class="btn pri" data-act="adm-open" style="align-self:flex-start">Ver cuentas</button></section>` : ""}`;
 }
 // Icon artwork (same as the app icon), used on the sign-in screen
 const APP_ICON_INNER = APP_ICON_SVG.replace(/^.*?<g[^>]*>/, "").replace(/<\/g><\/svg>$/, "");
+
+/* ----- administration (only for accounts listed in /admins) ----- */
+const dirOf = uid => (Cloud.dir || []).find(u => u.uid === uid);
+async function loadDir() {
+  if (!Cloud.admin || Cloud.dirBusy) return;
+  Cloud.dirBusy = true; Cloud.dirErr = ""; if (App.route === "admin") render();
+  try {
+    const F = FB, [d, b] = await Promise.all([F.getDocs(F.collection(Cloud.db, "directory")), F.getDocs(F.collection(Cloud.db, "blocked"))]);
+    const all = {}; d.docs.forEach(x => { all[x.id] = { uid: x.id, ...x.data() }; });
+    b.docs.forEach(x => { const v = x.data(); all[x.id] = { name: v.name, email: v.email, createdAt: v.createdAt, ...(all[x.id] || {}), uid: x.id, blocked: true, erased: !!v.erased }; });
+    Cloud.dir = Object.values(all).sort((p, q) => (q.lastSeen || 0) - (p.lastSeen || 0));
+  } catch (e) { Cloud.dirErr = "No se pudo cargar la lista. Revisa tu conexión y que las reglas nuevas estén publicadas en Firebase."; }
+  Cloud.dirBusy = false; if (App.route === "admin") render();
+}
+async function admDo(fn, ok) {
+  toast("Un momento…");
+  try { await fn(); toast(ok); } catch (e) { toast(e && e.code === "permission-denied" ? "Firebase no permitió ese cambio" : "No se completó. Revisa tu conexión y repite."); }
+  loadDir();
+}
+const blockDoc = (u, extra) => FB.setDoc(FB.doc(Cloud.db, "blocked", u.uid), { name: u.name || "", email: u.email || "", createdAt: u.createdAt || 0, at: Date.now(), ...(extra || {}) });
+async function eraseAccount(u) {
+  const F = FB, db = Cloud.db, D = (...p) => F.doc(db, ...p);
+  await blockDoc(u); // the account must be suspended before its data can be erased
+  const [ss, co, at, inv] = await Promise.all([F.getDocs(F.collection(db, "users", u.uid, "sessions")), F.getDocs(F.collection(db, "users", u.uid, "coaches")), F.getDocs(F.collection(db, "users", u.uid, "athletes")), F.getDocs(F.query(F.collection(db, "invites"), F.where("coachUid", "==", u.uid)))]);
+  const refs = [], links = []; // links go in small groups: Firestore limits the rule look-ups of one batch
+  ss.docs.forEach(d => refs.push(D("users", u.uid, "sessions", d.id)));
+  co.docs.forEach(d => links.push(D("users", d.id, "athletes", u.uid), D("users", u.uid, "coaches", d.id)));
+  at.docs.forEach(d => links.push(D("users", d.id, "coaches", u.uid), D("users", u.uid, "athletes", d.id)));
+  inv.docs.forEach(d => refs.push(D("invites", d.id)));
+  refs.push(D("users", u.uid), D("directory", u.uid));
+  const wipe = async (list, n) => { for (let i = 0; i < list.length; i += n) { const b = F.writeBatch(db); list.slice(i, i + n).forEach(r => b.delete(r)); await b.commit(); } };
+  await wipe(links, 6); await wipe(refs, 200);
+  await blockDoc(u, { erased: true });
+}
+const ago = ms => { if (!ms) return "sin registro"; const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? "hoy" : d === 1 ? "ayer" : d < 30 ? `hace ${d} días` : fmtShort(new Date(ms).toISOString().slice(0, 10)); };
+function admSearch(v) { App.admQ = v; const q = v.trim().toLowerCase(); document.querySelectorAll(".adm-row").forEach(e => { e.hidden = !!q && !e.dataset.q.includes(q); }); }
+function renderAdmin() {
+  if (!Cloud.admin) return renderSettings();
+  if (!Cloud.dir && !Cloud.dirBusy && !Cloud.dirErr) setTimeout(loadDir, 0);
+  const all = Cloud.dir || [], live = all.filter(u => !u.blocked), week = Date.now() - 7 * 864e5;
+  const F = { all: ["Todas", live], coach: ["Entrenan", live.filter(u => u.athletes > 0)], ath: ["Con entrenador", live.filter(u => u.coaches > 0)], off: ["Suspendidas", all.filter(u => u.blocked)] };
+  const cur = F[App.admF] ? App.admF : "all", q = (App.admQ || "").trim().toLowerCase();
+  const kpi = (n, t) => `<div><b>${n}</b><small>${t}</small></div>`;
+  const row = u => { const me = u.uid === Cloud.me.uid, hay = `${u.name || ""} ${u.email || ""}`.toLowerCase();
+    const tags = [me ? "Tú" : "", u.athletes > 0 ? `Entrena a ${u.athletes}` : "", u.coaches > 0 ? "Tiene entrenador" : "", u.erased ? "Eliminada" : u.blocked ? "Suspendida" : ""].filter(Boolean);
+    return `<section class="panel stack adm-row" data-q="${esc(hay)}" ${q && !hay.includes(q) ? "hidden" : ""}>
+      <div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="avatar">${esc(initials(u.name || u.email))}</span><div style="flex:1;min-width:0"><b>${esc(u.name || "Sin nombre")}</b><div class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(u.email || "")}</div></div></div>
+      ${tags.length ? `<div class="adm-tags">${tags.map(t => `<span${/Suspendida|Eliminada/.test(t) ? ` class="off"` : ""}>${t}</span>`).join("")}</div>` : ""}
+      ${u.erased ? `<p class="muted" style="margin:0;font-size:13px">Sus datos se borraron y no puede entrar.</p>` : `<p class="muted" style="margin:0;font-size:13px">Último uso: ${ago(u.lastSeen)}${u.createdAt ? ` · Se registró: ${ago(u.createdAt)}` : ""}</p>`}
+      ${me ? "" : `<div class="row">${u.blocked ? `<button class="btn small" data-act="adm-unblock" data-uid="${esc(u.uid)}">Reactivar</button>` : `<button class="btn small" data-act="adm-block" data-uid="${esc(u.uid)}">Suspender</button>`}<span class="spacer"></span>${u.erased ? "" : `<button class="btn small ghost adm-del" data-act="adm-erase" data-uid="${esc(u.uid)}">Eliminar</button>`}</div>`}</section>`; };
+  return `<div class="head"><div><h1>Cuentas</h1><p class="sub">Personas que usan Arce.</p></div><div class="row"><button class="btn" data-act="adm-back">Volver</button><button class="btn" data-act="adm-refresh" ${Cloud.dirBusy ? "disabled" : ""}>${Cloud.dirBusy ? "Cargando…" : "Actualizar"}</button></div></div>
+  ${Cloud.dirErr ? `<section class="panel"><p style="margin:0">${esc(Cloud.dirErr)}</p></section>` : !Cloud.dir ? `<p class="muted">Cargando…</p>` : `
+  <div class="ath-kpis adm-kpis">${kpi(live.length, "Personas")}${kpi(F.coach[1].length, "Entrenan a otros")}${kpi(live.filter(u => u.lastSeen >= week).length, "Activas en 7 días")}${kpi(live.filter(u => u.createdAt >= week).length, "Nuevas en 7 días")}</div>
+  <div class="seg adm-seg" role="group" aria-label="Filtrar cuentas">${Object.entries(F).map(([k, v]) => `<button data-act="adm-filter" data-v="${k}" aria-pressed="${k === cur}">${v[0]} (${v[1].length})</button>`).join("")}</div>
+  <input class="in" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar cuenta" value="${esc(App.admQ || "")}" oninput="admSearch(this.value)">
+  <div class="adm-list">${F[cur][1].map(row).join("") || `<p class="muted">No hay cuentas en este grupo.</p>`}</div>
+  <p class="muted" style="font-size:13px">Cada persona aparece aquí desde la primera vez que abre esta versión de Arce. El total de cuentas creadas está en Firebase, en Authentication → Usuarios.</p>`}`;
+}
 
 /* ---------- Domain helpers ---------- */
 const allSessions = () => Object.values(App.sessions).map(s => { (s.exercises || []).forEach(normEx); return s; });
@@ -1049,7 +1156,8 @@ const isMissed = s => s.status === "planned" && s.date < today() && !s.optional;
 function newSession(date, base) {
   const src = base ? clone(base) : { title: "", sport: "fuerza", plannedMin: 60, plannedRPE: 6, notes: "", exercises: [] };
   delete src.id;
-  ["reasons", "focus", "segments", "manual", "stepsDone", "stepIdx", "lastActive", "unplanned", "nextAdj"].forEach(k => delete src[k]);
+  if (src.ciOrig) { const o = src.ciOrig; ["plannedMin", "plannedRPE", "exercises"].forEach(k => { if (k in o) src[k] = o[k]; }); if (o.blocks) src.blocks = o.blocks; }
+  ["reasons", "focus", "segments", "manual", "stepsDone", "stepIdx", "lastActive", "unplanned", "nextAdj", "ciOrig", "ciAdj"].forEach(k => delete src[k]);
   (src.exercises || []).forEach(ex => { if (num(ex.rest) == null) ex.rest = restFor(ex); });
   (src.exercises || []).forEach(ex => ex.sets.forEach(st => { delete st.done; delete st.aReps; delete st.aWeight; delete st.aRPE; delete st.pr; delete st.doneAt; }));
   return { ...src, id: rid("s_"), date, status: "planned", createdAt: Date.now(), actualMin: null, actualRPE: null, completedAt: null, startedAt: null, adjusted: false, aDist: null, aHR: null, sessionNotes: "" };
@@ -1229,8 +1337,11 @@ function progressSession(src, t) {
   if (src.status === "notdone") { (t.exercises || []).forEach(ex => ex.prog = "Se mantiene: la sesión anterior no se realizó"); return; }
   if (src.sport === "movilidad") return;
   const done = src.status === "done";
-  if (ENDURANCE.includes(t.sport)) t.progNote = progressEndurance(t, deload);
-  else (t.exercises || []).forEach((ex, i) => { const s0 = (src.exercises || [])[i]; delete ex.locked; ex.prog = progressEx(s0 && KEY(s0.name) === KEY(ex.name) ? s0 : ex, ex, done && !!s0, deload); });
+  const CIK = "Se mantiene: la última vez la ajustaste por tu check-in";
+  if (ENDURANCE.includes(t.sport)) t.progNote = src.ciAdj && !deload && !t.preDeload ? CIK : progressEndurance(t, deload);
+  else (t.exercises || []).forEach((ex, i) => { const s0 = (src.exercises || [])[i]; delete ex.locked;
+    const keep = src.ciAdj && !deload && !(s0 && s0.preDeload) && !ex.preDeload;
+    ex.prog = keep ? CIK : progressEx(s0 && KEY(s0.name) === KEY(ex.name) ? s0 : ex, ex, done && !!s0 && !src.ciAdj, deload); });
   if (deload && !src.deload) { t.preSess = { plannedRPE: src.plannedRPE, plannedMin: src.plannedMin }; t.plannedRPE = Math.max(3, (num(src.plannedRPE) || 6) - 2); if (!ENDURANCE.includes(t.sport)) t.plannedMin = Math.round((num(src.plannedMin) || 0) * 0.7); }
   else if (!deload && src.deload && src.preSess) { t.plannedRPE = src.preSess.plannedRPE; if (!ENDURANCE.includes(t.sport)) t.plannedMin = src.preSess.plannedMin; delete t.preSess; }
 }
@@ -1870,7 +1981,7 @@ function openRestChoice(d) {
 const view = $("#view");
 function render() {
   document.querySelectorAll(".navbtn").forEach(b => b.setAttribute("aria-current", b.dataset.r === App.route ? "page" : "false"));
-  const r = { hoy: renderHoy, calendario: renderCal, biblioteca: renderLib, progreso: renderProg, alumnos: renderAlumnos, ajustes: renderSettings }[App.route] || renderHoy;
+  const r = { hoy: renderHoy, calendario: renderCal, biblioteca: renderLib, progreso: renderProg, alumnos: renderAlumnos, admin: renderAdmin, ajustes: renderSettings }[App.route] || renderHoy;
   view.innerHTML = coachBar() + (viewingOther() && App.route === "ajustes" ? coachSettings() : viewingOther() && App.route === "alumnos" ? coachSettings(true) : r());
 }
 function sportChip(s) { return `<span class="badge sp-${s.sport}" style="background:color-mix(in srgb,var(--sp) 16%,transparent);color:var(--sp)">${esc(SPORTS[s.sport] || "Otro")}</span>`; }
@@ -1945,7 +2056,7 @@ function renderHoy() {
   const upcoming = [1, 2, 3].map(i => addDays(t, i)).map(d => ({ d, l: sessionsOn(d) }));
   const empty = !allSessions().length;
   const C = 2 * Math.PI * 23;
-  const ring = ci ? `<div class="ring" role="img" aria-label="Disposición ${ci.score} de 100"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--surface-3)" stroke-width="5"/><circle cx="28" cy="28" r="23" fill="none" stroke="var(--${ci.score >= 75 ? "primary" : ci.score >= 55 ? "warn" : "bad"})" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * ci.score / 100} ${C}" transform="rotate(-90 28 28)"/></svg><b>${ci.score}</b></div>` : "";
+  const ring = ci && ci.score != null ? `<div class="ring" role="img" aria-label="Disposición ${ci.score} de 100"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--surface-3)" stroke-width="5"/><circle cx="28" cy="28" r="23" fill="none" stroke="var(--${ci.score >= 75 ? "primary" : ci.score >= 55 ? "warn" : "bad"})" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * ci.score / 100} ${C}" transform="rotate(-90 28 28)"/></svg><b>${ci.score}</b></div>` : "";
   const formTxt = fs.none ? "–" : signed(fs.pct) + "%";
   return `<div class="hoy-head"><div><div class="kicker">${esc(fmtLong(t))}</div><h1>Hoy</h1>
       ${ph || nextEvt ? `<p class="sub" style="margin:2px 0 0">${ph ? `Semana de ${esc(ph.toLowerCase())}. ` : ""}${nextEvt ? `Faltan ${daysBetween(t, nextEvt.date)} días para ${esc(nextEvt.name)}.` : ""}</p>` : ""}</div>
@@ -1954,6 +2065,7 @@ function renderHoy() {
      <div class="row" style="justify-content:center"><button class="btn pri" data-act="go" data-r="biblioteca">Ver programas</button><button class="btn" data-act="sample">Cargar datos de ejemplo</button></div></div>` : ""}
   <div class="grid g-hoy">
     <div class="stack">
+      ${renderCheckin(ci)}
       ${isRestDay(t) ? restBanner("Día de descanso planificado", list.length ? "igual tienes sesiones" : "") : ""}
       ${list.length ? list.map(heroCard).join("") : `<section class="hero"><div class="kicker">${isRestDay(t) ? "Recuperación" : "Sin sesiones"}</div><h2>${isRestDay(t) ? "Hoy toca descansar" : "Nada programado para hoy"}</h2><p class="sub" style="margin:0">${isRestDay(t) ? "Duerme bien, hidrátate y muévete suave si te apetece." : "Si quieres moverte, añade una sesión o revisa la semana."}</p></section>`}
       ${!App.profile.programLoaded && !allSessions().some(x => x.program) ? `<section class="panel"><div class="kicker">Programa</div><h3 style="margin-top:6px">Tu rutina está lista para cargar</h3><p class="sub">${esc(PROGRAMS[0].title)}. Se programa en tu calendario con los pesos en blanco para definirlos mientras entrenas.</p>
@@ -1962,7 +2074,6 @@ function renderHoy() {
       ${todayMuscles(list)}
       ${bodyPrompt()}
       ${pendingHTML()}
-      ${renderCheckin(ci)}
     </div>
     <div class="stack">
       <div class="tiles">
@@ -1983,23 +2094,97 @@ function renderHoy() {
   </div>`;
 }
 function ciScore(c) { return Math.round(((c.sleep + c.energy + (6 - c.soreness) + (6 - c.stress)) - 4) / 16 * 100); }
+const CI_Q = [
+  ["sleep", "Sueño", ["Muy mal", "Mal", "Normal", "Bien", "Excelente"], ["Muy mal", "Excelente"], false],
+  ["energy", "Energía", ["Agotado", "Baja", "Normal", "Buena", "A tope"], ["Agotado", "A tope"], false],
+  ["soreness", "Dolor muscular", ["Nada", "Leve", "Moderado", "Alto", "Mucho"], ["Nada", "Mucho"], true],
+  ["stress", "Estrés", ["Nada", "Bajo", "Moderado", "Alto", "Mucho"], ["Nada", "Mucho"], true]];
+const ciTone = (inv, v) => { const g = inv ? 6 - v : v; return g <= 2 ? "warn" : g >= 4 ? "ok" : "ink-2"; };
+function ciLevel(c) {
+  if (!c || c.score == null) return null;
+  let l = c.score >= 75 ? "ok" : c.score >= 55 ? "warn" : "bad";
+  if (l === "ok" && (c.sleep === 1 || c.energy === 1 || c.soreness === 5 || c.stress === 5)) l = "warn";
+  return l;
+}
+const CI_LBL = { ok: "Listo para entrenar", warn: "Precaución", bad: "Recuperación baja" };
+function ciWhy(c) {
+  const f = [];
+  if (c.sleep <= 2) f.push("dormiste mal"); if (c.energy <= 2) f.push("tienes poca energía");
+  if (c.soreness >= 4) f.push("tienes dolor muscular alto"); if (c.stress >= 4) f.push("tienes estrés alto");
+  if (!f.length) return "";
+  const t = f.length === 1 ? f[0] : f.slice(0, -1).join(", ") + " y " + f[f.length - 1];
+  return t.charAt(0).toUpperCase() + t.slice(1) + ".";
+}
+const ciView = () => typeof viewingOther === "function" && viewingOther();
+const ciStarted = s => (s.exercises || []).some(ex => (ex.sets || []).some(x => x.done)) || !!s.startedAt;
+const ciAdjustable = () => sessionsOn(today()).filter(s => s.status === "planned" && !s.ciAdj && !s.adjusted && !ciStarted(s) && s.sport !== "movilidad");
+const ciAdjusted = () => sessionsOn(today()).filter(s => s.ciAdj);
+function ciSuggest(l, list) {
+  const str = list.some(isStrength), end = list.some(s => !isStrength(s));
+  if (l === "ok") return "Entrena según lo planificado.";
+  const a = l === "bad" ? "−10% de peso, una serie menos por ejercicio y RPE máximo 6" : "Mismos pesos, una serie menos por ejercicio y RPE máximo 7";
+  const b = "un 20% menos de duración en cardio";
+  return (str ? a + (end ? "; " + b : "") : b.charAt(0).toUpperCase() + b.slice(1)) + "." + (l === "bad" ? " Si al calentar te sientes peor, cambia a movilidad." : "");
+}
 function renderCheckin(ci) {
+  const coach = ciView();
+  if (ci && ci.skipped) return coach ? "" : `<p class="muted" style="font-size:13px;margin:0">Check-in de hoy omitido · <button class="linkbtn" data-act="ci-redo">Responder ahora</button></p>`;
   if (ci) {
-    const sc = ci.score, tone = sc >= 75 ? "ok" : sc >= 55 ? "warn" : "bad";
-    const msg = sc >= 75 ? "Listo para entrenar fuerte. Mantén lo planificado." : sc >= 55 ? "Disposición normal. Sigue el plan y ajusta según sensaciones." : "Recuperación baja. Considera bajar el volumen alrededor de un 20%.";
-    const canAdjust = sc < 55 && sessionsOn(today()).some(s => s.status === "planned" && !s.adjusted);
-    const C = 2 * Math.PI * 38;
-    return `<section class="panel"><div class="row" style="gap:16px;flex-wrap:nowrap">
-      <svg class="ring" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--surface-2)" stroke-width="9"/><circle cx="44" cy="44" r="38" fill="none" stroke="var(--${tone})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C * sc / 100} ${C}" transform="rotate(-90 44 44)"/><text x="44" y="51" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="26" fill="var(--ink)">${sc}</text></svg>
-      <div style="flex:1"><h3>Disposición de hoy</h3><p class="sub">${msg}</p>
-        <div class="row" style="margin-top:10px">${canAdjust ? `<button class="btn" data-act="adjust-today">Ajustar sesiones de hoy</button>` : ""}<button class="btn small ghost" data-act="ci-redo">Repetir registro</button></div></div></div></section>`;
+    const l = ciLevel(ci), why = ciWhy(ci), adj = ciAdjusted(), can = ciAdjustable();
+    const lead = l === "ok" ? (why ? why + " Aun así, llegas bien." : "Llegas bien.") : (why || "Llegas algo cansado.") + (l === "bad" ? " Hoy prioriza recuperarte." : " Hoy conviene entrenar sin apretar.");
+    const chips = CI_Q.map(([k, lbl, , , inv]) => `<div class="ci-chip"><small>${lbl === "Dolor muscular" ? "Dolor" : lbl}</small><b style="color:var(--${ciTone(inv, ci[k])})">${ci[k]}/5</b></div>`).join("");
+    let acts = "";
+    if (coach) acts = "";
+    else if (adj.length) acts = `<div class="ci-acts"><span class="sub" style="flex:1 1 100%;margin:0">Ajuste aplicado a ${adj.length === 1 ? esc(adj[0].title || "la sesión de hoy") : adj.length + " sesiones de hoy"}. No afecta la progresión de la próxima semana.</span>${adj.some(s => s.status === "planned" && !ciStarted(s)) ? `<button class="btn" data-act="ci-undo">Deshacer ajuste</button>` : ""}</div>`;
+    else if (l !== "ok" && can.length && ci.choice !== "keep") acts = `<div class="ci-acts"><button class="btn pri" data-act="ci-apply">Aplicar ajuste</button><button class="btn" data-act="ci-keep">Entrenar igual</button></div>`;
+    else if (l !== "ok" && ci.choice === "keep") acts = `<div class="ci-acts"><span class="sub" style="flex:1;margin:0">Decidiste entrenar según lo planificado.</span>${can.length ? `<button class="btn small ghost" data-act="ci-unkeep">Cambiar</button>` : ""}</div>`;
+    return `<section class="panel" id="checkin" style="--c:var(--${l === "ok" ? "ok" : l})">
+      <div class="ci-top"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="ci-dot" aria-hidden="true"></span><span class="ci-state">${CI_LBL[l]}</span></div>
+        <span class="muted" style="font-size:12px">${coach ? "Check-in de tu alumno" : "Check-in de hoy"}</span></div>
+      <p class="sub" style="margin:10px 0 0">${esc(lead)}</p>
+      <div class="ci-chips">${chips}</div>
+      ${l !== "ok" && (can.length || adj.length) ? `<div class="ci-sug"><b>Sugerencia:</b> ${esc(ciSuggest(l, adj.length ? adj : can))}</div>` : ""}
+      ${acts}
+      ${coach ? "" : `<div style="margin-top:8px"><button class="linkbtn muted" data-act="ci-redo" style="font-size:13px">Repetir registro</button></div>`}</section>`;
   }
-  const rows = [["sleep", "Sueño", "1 muy malo, 5 excelente"], ["energy", "Energía", "1 agotado, 5 a tope"], ["soreness", "Dolor muscular", "1 nada, 5 mucho"], ["stress", "Estrés", "1 nada, 5 mucho"]];
-  const ready = rows.every(r => App.ci[r[0]]);
-  return `<section class="panel"><h3>¿Cómo llegas hoy?</h3><p class="sub">Un registro de 10 segundos para ajustar la intensidad.</p>
-    ${rows.map(([k, l, h]) => `<div class="ci-row"><div><b style="font-weight:600">${l}</b><div class="muted" style="font-size:12px">${h}</div></div>
-      <div class="seg" role="group" aria-label="${l}">${[1, 2, 3, 4, 5].map(v => `<button data-act="ci" data-k="${k}" data-v="${v}" aria-pressed="${App.ci[k] === v}">${v}</button>`).join("")}</div></div>`).join("")}
-    <button class="btn pri" data-act="ci-save" ${ready ? "" : "disabled"} style="margin-top:8px">Guardar registro</button></section>`;
+  if (coach) return `<section class="panel"><div class="kicker">Check-in</div><p class="sub" style="margin:6px 0 0">Tu alumno aún no responde cómo llega hoy.</p></section>`;
+  const ready = CI_Q.every(r => App.ci[r[0]]);
+  return `<section class="panel" id="checkin"><div class="kicker" style="color:var(--primary)">Check-in diario</div>
+    <h2 style="margin:6px 0 0">¿Cómo llegas hoy?</h2><p class="sub" style="margin:4px 0 0">10 segundos para ajustar el entrenamiento de hoy.</p>
+    ${CI_Q.map(([k, l, words, ends, inv]) => `<div class="ci-q"><div class="ci-h"><b>${l}</b>${App.ci[k] ? `<span style="font-size:14px;font-weight:600;color:var(--${ciTone(inv, App.ci[k])})">${words[App.ci[k] - 1]}</span>` : ""}</div>
+      <div class="ci5" role="group" aria-label="${l}">${[1, 2, 3, 4, 5].map(v => `<button data-act="ci" data-k="${k}" data-v="${v}" aria-pressed="${App.ci[k] === v}" aria-label="${l}: ${v}, ${words[v - 1]}">${v}</button>`).join("")}</div>
+      <div class="ci-ends"><span>${ends[0]}</span><span>${ends[1]}</span></div></div>`).join("")}
+    <div class="ci-acts" style="margin-top:18px"><button class="btn pri" data-act="ci-save" ${ready ? "" : "disabled"}>Listo</button><button class="btn ghost" data-act="ci-skip">Saltar por hoy</button></div></section>`;
+}
+function ciApply(l) {
+  const cap = l === "bad" ? 6 : 7;
+  ciAdjustable().forEach(s0 => {
+    const s = clone(s0);
+    s.ciOrig = clone({ plannedMin: s.plannedMin, plannedRPE: s.plannedRPE, exercises: s.exercises || [], blocks: s.blocks || null });
+    s.ciAdj = l; s.adjusted = true;
+    if (num(s.plannedRPE)) s.plannedRPE = Math.min(num(s.plannedRPE), cap);
+    if (isStrength(s)) {
+      (s.exercises || []).forEach(ex => {
+        const work = ex.sets.filter(x => x.type !== "C");
+        if (work.length >= (l === "bad" ? 2 : 3)) ex.sets.splice(ex.sets.lastIndexOf(work[work.length - 1]), 1);
+        ex.sets.forEach(x => { if (num(x.rpe)) x.rpe = Math.min(num(x.rpe), cap);
+          if (l === "bad" && num(x.weight)) { x.weight = roundW(num(x.weight) * 0.9); if (x.pct != null) x.pct = r1(num(x.pct) * 0.9); } });
+      });
+      if (num(s.plannedMin)) s.plannedMin = Math.round(num(s.plannedMin) * (l === "bad" ? 0.75 : 0.85));
+    } else {
+      s.plannedMin = Math.round((num(s.plannedMin) || 0) * .8);
+      (s.blocks || []).forEach(b => { if ((num(b.reps) || 1) > 2) b.reps = Math.max(2, Math.round(b.reps * .8)); else if ((num(b.reps) || 1) === 1) b.min = Math.round((num(b.min) || 0) * .8); });
+    }
+    putSession(s);
+  });
+}
+function ciUndo() {
+  ciAdjusted().filter(s => s.status === "planned" && !ciStarted(s)).forEach(s0 => {
+    const s = clone(s0), o = s.ciOrig || {};
+    ["plannedMin", "plannedRPE", "exercises"].forEach(k => { if (k in o) s[k] = o[k]; });
+    if (o.blocks) s.blocks = o.blocks;
+    delete s.ciOrig; delete s.ciAdj; s.adjusted = false; putSession(s);
+  });
 }
 
 function renderCal() {
@@ -2755,18 +2940,14 @@ const ACT = {
   "st-move": a => { const s = App.sessions[a.dataset.id]; if (!s) return; const d = clone(s); d.date = today(); putSession(d); closeEditor(); render(); openLive(d.id); },
   "st-keep": a => { closeEditor(); openLive(a.dataset.id); },
   ci: a => { App.ci[a.dataset.k] = +a.dataset.v; render(); },
-  "ci-save": () => { const c = { ...App.ci }; c.score = ciScore(c); App.profile.checkins[today()] = c; App.ci = {}; saveProfile(); render(); },
-  "ci-redo": () => { App.ci = { ...App.profile.checkins[today()] }; delete App.ci.score; delete App.profile.checkins[today()]; saveProfile(); render(); },
-  "adjust-today": () => {
-    sessionsOn(today()).filter(s => s.status === "planned" && !s.adjusted).forEach(s0 => {
-      const s = clone(s0); s.adjusted = true;
-      s.plannedMin = Math.round((num(s.plannedMin) || 0) * .8); s.plannedRPE = Math.max(1, (num(s.plannedRPE) || 5) - 1);
-      (s.exercises || []).forEach(ex => { const work = ex.sets.filter(x => x.type !== "C"); if (work.length > 2) ex.sets.splice(ex.sets.lastIndexOf(work[work.length - 1]), 1); });
-      (s.blocks || []).forEach(b => { if ((num(b.reps) || 1) > 2) b.reps = Math.max(2, Math.round(b.reps * .8)); else if ((num(b.reps) || 1) === 1) b.min = Math.round((num(b.min) || 0) * .8); });
-      putSession(s);
-    });
-    render(); toast("Sesiones de hoy reducidas alrededor de un 20%");
-  },
+  "ci-save": () => { const c = { ...App.ci }; if (!CI_Q.every(r => c[r[0]])) return; c.score = ciScore(c); c.at = Date.now(); App.profile.checkins[today()] = c; App.ci = {}; saveProfile(); render(); },
+  "ci-skip": () => { App.profile.checkins[today()] = { skipped: true, at: Date.now() }; App.ci = {}; saveProfile(); render(); },
+  "ci-redo": () => { const c = App.profile.checkins[today()] || {}; App.ci = c.skipped ? {} : { sleep: c.sleep, energy: c.energy, soreness: c.soreness, stress: c.stress }; ciUndo(); delete App.profile.checkins[today()]; saveProfile(); render(); },
+  "ci-apply": () => { const c = App.profile.checkins[today()]; const l = ciLevel(c); if (!l || l === "ok") return; ciApply(l); c.choice = "adjust"; saveProfile(); render(); toast("Sesión de hoy ajustada. La próxima semana vuelve a tu plan normal."); },
+  "ci-undo": () => { ciUndo(); const c = App.profile.checkins[today()]; if (c) { delete c.choice; saveProfile(); } render(); toast("Ajuste deshecho"); },
+  "ci-keep": () => { const c = App.profile.checkins[today()]; if (c) { c.choice = "keep"; saveProfile(); } render(); },
+  "ci-unkeep": () => { const c = App.profile.checkins[today()]; if (c) { delete c.choice; saveProfile(); } render(); },
+  "adjust-today": () => { ciApply("warn"); render(); toast("Sesiones de hoy ajustadas"); },
   wk: a => { const d = +a.dataset.d; App.week = d === 0 ? weekStart(today()) : addDays(App.week, d * 7); render(); },
   "jump-week": a => { App.week = a.dataset.w; render(); },
   "copy-week": (a, e, opts = {}) => {
@@ -3081,7 +3262,8 @@ document.addEventListener("dragstart", e => { const c = e.target.closest("[data-
 document.addEventListener("dragover", e => { const d = e.target.closest("[data-drop]"); if (!d) return; e.preventDefault(); document.querySelectorAll(".day.over").forEach(x => x !== d && x.classList.remove("over")); d.classList.add("over"); });
 document.addEventListener("dragleave", e => { const d = e.target.closest("[data-drop]"); if (d && !d.contains(e.relatedTarget)) d.classList.remove("over"); });
 document.addEventListener("drop", e => { const d = e.target.closest("[data-drop]"); if (!d) return; e.preventDefault(); d.classList.remove("over"); moveSession(e.dataTransfer.getData("text/plain"), d.dataset.drop, e.altKey); });
-window.addEventListener("hashchange", () => { const r = location.hash.slice(1); if (r && r !== App.route) { App.route = r; render(); } });
+function ciDeepLink() { if (location.hash !== "#checkin") return false; App.route = "hoy"; history.replaceState(null, "", "#hoy"); render(); setTimeout(() => { const el = document.getElementById("checkin"); if (el) el.scrollIntoView({ block: "start" }); }, 60); return true; }
+window.addEventListener("hashchange", () => { if (ciDeepLink()) return; const r = location.hash.slice(1); if (r && r !== App.route) { App.route = r; render(); } });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && Live.s) persistLive(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Live.s && "wakeLock" in navigator && !Live.wake) navigator.wakeLock.request("screen").then(w => Live.wake = w).catch(() => { }); });
 
@@ -3123,6 +3305,7 @@ function applyTheme() {
 loadLocal(); applyTheme();
 readInviteHash();
 App.route = ["hoy", "calendario", "biblioteca", "progreso", "alumnos", "ajustes"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "hoy";
+if (location.hash === "#checkin") { history.replaceState(null, "", "#hoy"); setTimeout(() => { const el = document.getElementById("checkin"); if (el) el.scrollIntoView({ block: "start" }); }, 400); }
 initFirebase();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
 </script>
