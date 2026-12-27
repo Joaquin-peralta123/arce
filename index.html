@@ -595,9 +595,17 @@ body.authing{overflow:hidden}
 .adm-tags{display:flex;flex-wrap:wrap;gap:6px}.adm-tags span{font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2)}
 .adm-tags .off{color:var(--bad)}.btn.adm-del{color:var(--bad)}
 @media (max-width:560px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- the admin's accent ---------- */
+.acc-row{display:flex;flex-wrap:wrap;gap:8px}
+.acc-row button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid transparent;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:14px}
+.acc-row button[aria-pressed="true"]{border-color:var(--primary)}.acc-row i{width:18px;height:18px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
+html[data-adm] :is(.splash,.auth-brand,.brand) path[fill="#C8F135"]{fill:var(--adm);stroke:var(--adm)}
+html[data-adm] .splash-word span{color:var(--adm)}
 </style>
 </head>
 <body>
+<script>try{const h=JSON.parse(localStorage.getItem("arce-adm")||"null");if(h&&h.k!=="lima"&&/^#[0-9A-F]{6}$/i.test(h.c)){document.documentElement.dataset.adm="1";document.documentElement.style.setProperty("--adm",h.c)}}catch(e){}</script>
 <div class="splash" id="splash" role="status" aria-label="Cargando Arce">
   <div class="splash-ic"><div class="splash-l"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="21" fill="#0B0D10"/><g transform="translate(4 4) scale(.92)"><path d="M40 50 H60" stroke="#353C47" stroke-width="9" stroke-linecap="round"/><path d="M41 23 C35 15 24 15 20 22 C12 23 8 32 12 39 C6 44 6 55 12 59 C8 67 13 76 21 76 C25 84 36 84 41 77 Z" fill="#232831" stroke="#232831" stroke-width="2" stroke-linejoin="round"/><path d="M 59 23 C 65 15 76 15 80 22 C 88 23 92 32 88 39 C 94 44 94 55 88 59 C 92 67 87 76 79 76 C 75 84 64 84 59 77 Z" fill="#232831" stroke="#232831" stroke-width="2" stroke-linejoin="round"/><path d="M23 29 C28 27 32 31 31 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 77 29 C 72 27 68 31 69 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M14 47 C20 44 26 49 33 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 86 47 C 80 44 74 49 67 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M19 64 C24 61 31 65 29 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 81 64 C 76 61 69 65 71 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/></g></svg></div><div class="splash-l splash-fill"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(4 4) scale(.92)"><path d="M40 50 H60" stroke="#F2F4F7" stroke-width="9" stroke-linecap="round"/><path d="M41 23 C35 15 24 15 20 22 C12 23 8 32 12 39 C6 44 6 55 12 59 C8 67 13 76 21 76 C25 84 36 84 41 77 Z" fill="#C8F135" stroke="#C8F135" stroke-width="2" stroke-linejoin="round"/><path d="M 59 23 C 65 15 76 15 80 22 C 88 23 92 32 88 39 C 94 44 94 55 88 59 C 92 67 87 76 79 76 C 75 84 64 84 59 77 Z" fill="#C8F135" stroke="#C8F135" stroke-width="2" stroke-linejoin="round"/><path d="M23 29 C28 27 32 31 31 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 77 29 C 72 27 68 31 69 36" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M14 47 C20 44 26 49 33 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 86 47 C 80 44 74 49 67 46" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M19 64 C24 61 31 65 29 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/><path d="M 81 64 C 76 61 69 65 71 70" fill="none" stroke="#0B0D10" stroke-width="4.2" stroke-linecap="round"/></g></svg></div></div>
   <div class="splash-word">arce<span>.</span></div>
@@ -827,7 +835,7 @@ function startMine() {
   Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "athletes"), snap => { Cloud.athletes = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))); Cloud.got.ath = 1; touchDir(); rr(); }, () => { }));
   Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "coaches"), snap => { Cloud.coaches = snap.docs.map(d => ({ uid: d.id, ...d.data() })); Cloud.got.co = 1; touchDir(); rr(); }, () => { }));
   Cloud.unsubMine.push(F.onSnapshot(F.query(F.collection(db, "invites"), F.where("coachUid", "==", me)), snap => { Cloud.invites = snap.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); rr(); }, () => { }));
-  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "admins", me), snap => { const was = Cloud.admin; Cloud.admin = snap.exists(); if (was !== Cloud.admin) { if (App.route === "admin") render(); else rr(); } }, () => { Cloud.admin = false; }));
+  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "admins", me), snap => { const was = Cloud.admin; Cloud.admin = snap.exists(); Cloud.adminKnown = true; applyTheme(); if (was !== Cloud.admin) { if (App.route === "admin") render(); else rr(); } }, () => { Cloud.admin = false; }));
   Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "blocked", me), snap => { if (snap.exists()) kickOut(); }, () => { }));
 }
 const SUSPENDED = "Tu cuenta está suspendida. Si crees que es un error, habla con quien te compartió Arce.";
@@ -879,7 +887,7 @@ async function onSignedIn(user) {
 }
 function onSignedOut() {
   [...Cloud.unsub, ...Cloud.unsubMine].forEach(f => { try { f(); } catch (e) { } }); Cloud.unsub = []; Cloud.unsubMine = [];
-  Cloud.me = null; Cloud.uid = null; Cloud.view = null; Cloud.athletes = []; Cloud.coaches = []; Cloud.invites = []; Cloud.stats = {}; Cloud.admin = false; Cloud.dir = null; Cloud.dirErr = ""; Cloud.dirKey = ""; Cloud.got = {}; clearTimeout(Cloud.dirTimer); if (App.route === "admin") App.route = "hoy";
+  Cloud.me = null; Cloud.uid = null; Cloud.view = null; Cloud.athletes = []; Cloud.coaches = []; Cloud.invites = []; Cloud.stats = {}; Cloud.admin = false; Cloud.adminKnown = true; Cloud.dir = null; Cloud.dirErr = ""; Cloud.dirKey = ""; Cloud.got = {}; clearTimeout(Cloud.dirTimer); if (App.route === "admin") App.route = "hoy";
   App.sessions = {}; App.profile = defaultProfile(); applyTheme();
   Auth.mode = "in"; Auth.consent = false; Auth.name = "";
   Auth.busy = false; showAuth(); view.innerHTML = "";
@@ -971,6 +979,7 @@ const AUTH_ACT = {
       const F = FB, b = F.writeBatch(Cloud.db); b.delete(F.doc(Cloud.db, "users", Cloud.me.uid, "athletes", at.uid)); b.delete(F.doc(Cloud.db, "users", at.uid, "coaches", Cloud.me.uid));
       try { await b.commit(); if (Cloud.uid === at.uid) exitView(); toast("Alumno quitado"); } catch (e) { toast("No se pudo quitar"); } }); },
   "adm-open": () => { go("admin"); loadDir(); },
+  "adm-color": a => { if (!ACCENTS[a.dataset.v] || viewingOther()) return; App.profile.accent = a.dataset.v; saveProfile(); render(); },
   "adm-back": () => go("ajustes"),
   "adm-refresh": () => loadDir(),
   "adm-filter": a => { App.admF = a.dataset.v; render(); },
@@ -1090,10 +1099,29 @@ function accountPanel() {
     <div class="row" style="align-items:flex-end"><label class="f" style="flex:1">Código de un entrenador<input class="in" id="acCode" placeholder="Ej: K7M2QX" autocapitalize="characters" autocomplete="off"></label><button class="btn" data-act="ac-redeem">Vincular</button></div>
     <p class="muted" style="margin:0;font-size:13px">Tus entrenamientos y medidas los ven en Arce solo los entrenadores que vinculas. Quien administra Arce ve tu nombre, correo, último uso y si entrenas a otras personas.</p>
     <button class="btn ghost" data-act="ac-out" style="align-self:flex-start">Cerrar sesión</button></section>
-    ${Cloud.admin ? `<section class="panel stack"><h3>Administración</h3><p class="muted" style="margin:0;font-size:14px">Revisa quiénes usan Arce, quiénes entrenan a otras personas, y suspende o elimina cuentas.</p><button class="btn pri" data-act="adm-open" style="align-self:flex-start">Ver cuentas</button></section>` : ""}`;
+    ${Cloud.admin ? `<section class="panel stack"><h3>Administración</h3><p class="muted" style="margin:0;font-size:14px">Revisa quiénes usan Arce, quiénes entrenan a otras personas, y suspende o elimina cuentas.</p><button class="btn pri" data-act="adm-open" style="align-self:flex-start">Ver cuentas</button>
+      <h3 style="margin-top:6px">Color de tu app</h3><p class="muted" style="margin:0;font-size:14px">Solo tú ves este color. Los demás siguen con el lima de Arce.</p>
+      <div class="acc-row" role="group" aria-label="Color de tu app">${Object.entries(ACCENTS).map(([k, v]) => `<button data-act="adm-color" data-v="${k}" aria-pressed="${k === accentKey()}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join("")}</div></section>` : ""}`;
 }
 // Icon artwork (same as the app icon), used on the sign-in screen
 const APP_ICON_INNER = APP_ICON_SVG.replace(/^.*?<g[^>]*>/, "").replace(/<\/g><\/svg>$/, "");
+
+/* ----- the admin's own accent color ----- */
+// name, color on the dark look, color on the light look (white text on it)
+const ACCENTS = { violeta: ["Violeta", "#B79CFF", "#6A3FE0"], celeste: ["Celeste", "#5CD6FF", "#0B6E94"], rosado: ["Rosado", "#FF8AD4", "#B4247F"], naranjo: ["Naranjo", "#FF9440", "#B34700"], dorado: ["Dorado", "#FFD84D", "#7D5800"], plata: ["Plateado", "#E3E8EF", "#39424F"], lima: ["Lima", "#C8F135", "#2442E6"] };
+const accentKey = () => { const p = (viewingOther() ? Cloud.myProfile : App.profile) || {}; return ACCENTS[p.accent] ? p.accent : "violeta"; };
+const admHint = () => { try { const h = JSON.parse(localStorage.getItem("arce-adm") || "null"); return h && ACCENTS[h.k] ? h : null; } catch (e) { return null; } };
+function applyAccent() {
+  const h = admHint(), root = document.documentElement; let k = null;
+  if (Cloud.admin && Cloud.me) k = accentKey();
+  else if (!Cloud.adminKnown && h && (!Cloud.me || Cloud.me.uid === h.uid)) k = h.k; // last known, until the account answers
+  try { if (Cloud.admin && Cloud.me) localStorage.setItem("arce-adm", JSON.stringify({ uid: Cloud.me.uid, k, c: ACCENTS[k][1] })); else if (Cloud.adminKnown) localStorage.removeItem("arce-adm"); } catch (e) { }
+  const st = root.style;
+  if (!k || k === "lima") { ["--primary", "--primary-ink", "--adm"].forEach(v => st.removeProperty(v)); delete root.dataset.adm; return; }
+  const th = root.dataset.theme, light = th === "light" || (th === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches);
+  st.setProperty("--primary", ACCENTS[k][light ? 2 : 1]); st.setProperty("--primary-ink", light ? "#FFFFFF" : "#0B0D10"); st.setProperty("--adm", ACCENTS[k][1]); root.dataset.adm = "1";
+}
+{ const base = applyTheme; applyTheme = function () { base(); applyAccent(); }; }
 
 /* ----- administration (only for accounts listed in /admins) ----- */
 const dirOf = uid => (Cloud.dir || []).find(u => u.uid === uid);
