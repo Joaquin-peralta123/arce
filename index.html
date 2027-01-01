@@ -449,6 +449,12 @@ table.t td{padding:8px;border-bottom:1px solid var(--line)}
 .wbox{max-width:620px}
 @media (min-width:1000px){.bal .bcols{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:32px;align-items:start}.lrow{grid-template-columns:minmax(0,1fr) 220px 110px}.lrow svg{max-width:160px;margin-left:auto}}
 /* Toast */
+/* ---------- story of a workout ---------- */
+.st-pv{align-self:center;width:min(62vw,252px,31vh);border-radius:22px;overflow:hidden;box-shadow:0 0 0 2px var(--surface-3);line-height:0}.st-pv canvas{width:100%;height:auto;display:block}.st-pv canvas.pan{touch-action:none;cursor:grab}
+.st-pv.clear{width:min(86vw,360px);border-radius:16px;padding:26px 16px;background:repeating-conic-gradient(#8b939f 0 25%,#a9b0ba 0 50%) 0 0/22px 22px}
+.st-t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.st-t button{min-height:46px;padding:0 2px;border:0;border-radius:14px;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:15px}.st-t button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}.st-t .no{color:var(--ink-3)}
+.st-pick{position:relative;justify-content:center;cursor:pointer}.st-pick:focus-within{outline:3px solid var(--focus);outline-offset:2px}.sheet input[type=range]{width:100%;min-height:44px;accent-color:var(--primary)}
+[data-act="st-go"][aria-busy]{opacity:.65}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--radius-s);font-weight:500;z-index:80;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
 #toast.on{opacity:1;transform:translateX(-50%)}
 @media (min-width:861px){#toast{bottom:28px}}
@@ -674,6 +680,17 @@ html[data-adm] .splash-word span{color:var(--adm)}
 .wl-sets{display:grid;gap:8px;margin:22px 0}.wl-sets>div{display:grid;grid-template-columns:30px 1fr 1fr 40px;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:12px 14px}.wl-sets span{color:var(--ink-3)}.wl-sets b{font-family:var(--display);font-size:25px}.wl-sets i{width:36px;height:36px;border-radius:12px;background:var(--surface-3);display:grid;place-items:center;font-style:normal;font-weight:700}.wl-sets .ok i{background:var(--good);color:#0B0D10}
 .wl-ch{width:100%;height:auto;margin:22px 0}.wl-o{display:block;text-align:left;border:0;border-radius:18px;padding:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}.wl-o b{display:block;font-size:17px}.wl-o span{color:var(--ink-2);font-size:15px}
 .seats{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.seats .num{font-size:30px}.admh{margin:18px 0 0}.adm-tags .new{background:var(--primary);color:var(--primary-ink)}.opr.seen{opacity:.72}
+
+/* ---------- guided tour ---------- */
+.tour{position:fixed;inset:0;z-index:290;overflow:hidden;touch-action:none}
+.tour-h{position:absolute;box-sizing:border-box;border:3px solid var(--primary);box-shadow:0 0 0 200vmax rgba(5,7,10,.8);transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease,border-radius .28s ease;cursor:pointer}
+.tour-h:after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--primary);animation:tourP 1.7s ease-out infinite}
+@keyframes tourP{from{inset:-3px;opacity:.8}to{inset:-15px;opacity:0}}
+.tour-c{position:absolute;box-sizing:border-box;width:min(420px,calc(100vw - 24px));padding:18px 18px 16px;border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
+.tour-c h2{margin:14px 0 6px;font-size:28px;line-height:1.05;outline:none}.tour-c p{margin:0;font-size:17px;line-height:1.4;color:var(--ink-2)}.tour-c p b{color:var(--ink)}
+.tour-p{display:flex;gap:4px}.tour-p i{flex:1;height:4px;border-radius:9px;background:var(--surface-3)}.tour-p i.on{background:var(--primary)}
+.tour-b{display:flex;align-items:center;gap:8px;margin-top:16px}.tour-b .btn{min-height:46px}.tour-b .ghost{padding-left:0}
+@media (prefers-reduced-motion:reduce){.tour-h{transition:none}.tour-h:after{animation:none;opacity:0}}
 </style>
 </head>
 <body>
@@ -1083,7 +1100,7 @@ async function onSignedIn(user) {
   lsSet(waitKey, null); stopWatch();
   Auth.busy = false; Auth.msg = ""; Auth.mode = "in"; hideAuth();
   startMine(); listen(user.uid); setTimeout(hideSplash, 4000);
-  if (snap && !snap.exists()) openWelcome(); else usePending();
+  if (snap && (!snap.exists() || (snap.data() || {}).welcome === 0)) openWelcome(); else usePending(); // closed halfway: the welcome waits for the next time
 }
 const PAUSED = "Por ahora no se pueden crear cuentas nuevas. Inténtalo más tarde.";
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1098,6 +1115,7 @@ function watchRequest(user) {
     if (d.status === "ok") { stopWatch(); onSignedIn(user); } else if ((d.status === "no") !== (Auth.mode === "no")) authStep(d.status === "no" ? "no" : "wait"); }, () => { });
 }
 function onSignedOut() {
+  closeTour();
   Object.values(Cloud.timers).forEach(x => clearTimeout(x.t)); Cloud.timers = {}; leaveAccount(); Cloud.pend = 0; Cloud.base = null; Cloud.synced = false;
   [...Cloud.unsub, ...Cloud.unsubMine].forEach(f => { try { f(); } catch (e) { } }); Cloud.unsub = []; Cloud.unsubMine = [];
   Cloud.me = null; Cloud.uid = null; Cloud.view = null; Cloud.athletes = []; Cloud.coaches = []; Cloud.invites = []; Cloud.stats = {}; Cloud.admin = false; Cloud.adminKnown = true; Cloud.dir = null; Cloud.dirErr = ""; Cloud.dirKey = ""; Cloud.got = {}; clearTimeout(Cloud.dirTimer); if (App.route === "admin") App.route = "hoy";
@@ -1197,7 +1215,7 @@ const AUTH_ACT = {
   priv: () => openPrivacy(), "priv-x": () => { const e = $("#priv"); if (e) e.remove(); },
   "ac-erase": () => openErase(), "ac-erase-go": () => eraseMine(),
   opin: () => openOpinion(), "op-kind": a => { App.opK = a.dataset.v; sheet.querySelectorAll("[data-act='op-kind']").forEach(b => b.setAttribute("aria-pressed", b === a)); }, "op-send": () => sendOpinion(),
-  "wl-next": () => { Auth.w++; showWelcome(); }, "wl-back": () => { Auth.w--; showWelcome(); }, "wl-go": a => endWelcome(a.dataset.v), "wl-open": () => openWelcome(),
+  "wl-next": () => { Auth.w++; showWelcome(); }, "wl-back": () => { Auth.w--; showWelcome(); }, "wl-go": a => endWelcome(a.dataset.v), "wl-open": () => openTour(false), "wl-tour": () => openTour(true), "tour-n": () => tourGo(1), "tour-b": () => tourGo(-1), "tour-x": () => endTour(),
   "adm-tab": a => { App.admT = a.dataset.v; render(); if (App.admT === "op") loadOpinions(); },
   "rq-ok": a => { const r = (Cloud.reqs || []).find(x => x.uid === a.dataset.uid); if (!r) return; App.admT = "rq"; const go = () => admDo(() => FB.updateDoc(FB.doc(Cloud.db, "requests", r.uid), { status: "ok", at: Date.now() }), `Aprobada. Avísale a ${r.name || "esa persona"} que ya puede entrar`);
     const n = seatsUsed(), m = seatsMax(); if (n >= m) askConfirm("El cupo está completo", `Ya hay ${n} personas de ${m}. Si apruebas a ${r.name || r.email}, te pasas del cupo.`, "Aprobar igual", go); else go(); },
@@ -1343,7 +1361,7 @@ function accountPanel() {
     <div class="row" style="align-items:flex-end"><label class="f" style="flex:1">Código de un entrenador<input class="in" id="acCode" placeholder="Ej: K7M2QX" autocapitalize="characters" autocomplete="off"></label><button class="btn" data-act="ac-redeem">Vincular</button></div>
     <p class="muted" style="margin:0;font-size:13px">Tus entrenamientos y medidas los ven en Arce solo los entrenadores que vinculas. Quien administra Arce ve ahí tu nombre, correo, último uso y si entrenas a otras personas. <button type="button" class="inl" data-act="priv">Aviso de privacidad</button></p>
     <div class="row"><button class="btn" data-act="ac-out">Cerrar sesión</button><span class="spacer"></span><button class="btn ghost adm-del" data-act="ac-erase">Borrar mi cuenta</button></div></section>
-    <section class="panel stack opin"><h3>Ayúdanos a mejorar Arce</h3><p class="muted" style="margin:0;font-size:14px">Cuéntanos qué te gusta, qué falla o qué no se entiende. Lo leemos todo.</p><div class="row"><button class="btn pri" data-act="opin">Enviar opinión</button><button class="btn ghost" data-act="wl-open">Ver la bienvenida</button></div></section>
+    <section class="panel stack opin"><h3>Ayúdanos a mejorar Arce</h3><p class="muted" style="margin:0;font-size:14px">Cuéntanos qué te gusta, qué falla o qué no se entiende. Lo leemos todo.</p><div class="row"><button class="btn pri" data-act="opin">Enviar opinión</button><button class="btn ghost" data-act="wl-open">Ver el recorrido</button></div></section>
     ${Cloud.admin ? `<section class="panel stack"><h3>Administración</h3><p class="muted" style="margin:0;font-size:14px">Revisa quiénes usan Arce, quiénes entrenan a otras personas, aprueba a los nuevos y lee las opiniones.</p><button class="btn pri" data-act="adm-open" style="align-self:flex-start">Ver cuentas${reqWait().length ? ` (${reqWait().length} esperando)` : ""}</button>
       <h3 style="margin-top:6px">Color de tu app</h3><p class="muted" style="margin:0;font-size:14px">Solo tú ves este color. Los demás siguen con el lima de Arce.</p>
       <div class="acc-row" role="group" aria-label="Color de tu app">${Object.entries(ACCENTS).map(([k, v]) => `<button data-act="adm-color" data-v="${k}" aria-pressed="${k === accentKey()}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join("")}</div></section>` : ""}`;
@@ -1467,23 +1485,68 @@ function showWelcome() {
   const S = [
     [`<div class="wl-map" inert>${bodyMap(mix)}</div>`, `Hola, ${esc(first)}`, "Arce te ayuda a entrenar con un plan, a saber cuánto peso usar y a ver si de verdad progresas."],
     [`<div class="wl-sets" aria-hidden="true">${[["1", "60 kg", "8", 1], ["2", "60 kg", "8", 1], ["3", "60 kg", "7", 0]].map(([a, b, c, d]) => `<div class="${d ? "ok" : ""}"><span>${a}</span><b>${b}</b><b>× ${c}</b><i>${d ? "✓" : ""}</i></div>`).join("")}</div>`, "Marca cada serie", "Anota el peso, las repeticiones y tu esfuerzo del 1 al 10 (RPE). Un 8 significa que te sobraban 2 repeticiones. Con eso, Arce calcula tu próxima carga."],
-    [`<svg class="wl-ch" viewBox="0 0 320 150" aria-hidden="true"><path d="M10 40H310M10 80H310M10 120H310" stroke="var(--line)" /><polyline points="20,118 80,104 140,108 200,78 255,58" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M255 58L300 38" stroke="var(--primary)" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/><circle cx="255" cy="58" r="7" fill="var(--good)"/><circle cx="300" cy="38" r="8" fill="var(--bg)" stroke="var(--primary)" stroke-width="4"/></svg>`, "Mira si progresas", "En Progreso ves cómo sube tu fuerza, qué músculos te faltan y cuánto entrenaste cada semana."],
+    [`<svg class="wl-ch" viewBox="0 0 320 150" aria-hidden="true"><path d="M10 40H310M10 80H310M10 120H310" stroke="var(--line)" /><polyline points="20,118 80,104 140,108 200,78 255,58" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M255 58L300 38" stroke="var(--primary)" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/><circle cx="255" cy="58" r="7" fill="var(--good)"/><circle cx="300" cy="38" r="8" fill="var(--bg)" stroke="var(--primary)" stroke-width="4"/></svg>`, "Mira si progresas", "En Progreso ves cómo sube tu fuerza, qué músculos te faltan y cuánto entrenaste cada semana. Ahora te muestro dónde está cada cosa."],
     ["", "¿Cómo quieres partir?", ""]][i];
   el.hidden = false; document.body.classList.add("authing"); hideSplash();
   el.innerHTML = `<div class="auth-in wl"><div class="wl-dots" role="img" aria-label="Paso ${i + 1} de ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
     ${S[0]}<h1 class="auth-h" tabindex="-1">${S[1]}</h1>${S[2] ? `<p class="sub" style="margin:0;font-size:17px">${S[2]}</p>` : ""}
-    ${i < 3 ? `<button class="btn pri" data-act="wl-next">Siguiente</button>${i ? `<button class="btn ghost" data-act="wl-back">Atrás</button>` : `<button class="btn ghost" data-act="wl-go" data-v="hoy">Saltar</button>`}` : `
+    ${i < 3 ? `${i === 2 ? `<button class="btn pri" data-act="wl-tour">Muéstrame la app</button>` : `<button class="btn pri" data-act="wl-next">Siguiente</button>`}${i ? `<button class="btn ghost" data-act="wl-back">Atrás</button>` : `<button class="btn ghost" data-act="wl-go" data-v="hoy">Saltar</button>`}` : `
       <button class="wl-o" data-act="wl-go" data-v="biblioteca"><b>Elegir una rutina lista</b><span>La agregas a tu calendario y empiezas</span></button>
       <button class="wl-o" data-act="wl-go" data-v="calendario"><b>Crear mi propia sesión</b><span>Si ya sabes qué vas a entrenar</span></button>
       <button class="wl-o" data-act="wl-go" data-v="coach"><b>Tengo un entrenador</b><span>Pon su código y él te planifica</span></button>
       ${!inst && (ios || and) ? `<p class="auth-note">${ios ? "Para tenerla como app: en Safari, toca Compartir y luego Agregar a inicio." : "Para tenerla como app: en Chrome, abre el menú ⋮ y toca Agregar a la pantalla principal."}</p>` : ""}
-      <p class="muted" style="font-size:14px;margin:0">Arce está en prueba. Si algo falla o no se entiende, cuéntanos en Ajustes, en Enviar opinión.</p><button class="btn ghost" data-act="wl-back">Atrás</button>`}</div>`;
+      <p class="muted" style="font-size:14px;margin:0">Arce está en prueba. Si algo falla o no se entiende, cuéntanos en Ajustes, en Enviar opinión.</p><button class="btn ghost" data-act="wl-tour">Ver el recorrido otra vez</button>`}</div>`;
   el.scrollTop = 0;
 }
 function endWelcome(to) {
   App.wl = false; hideAuth(); if (Cloud.me) FB.updateDoc(FB.doc(Cloud.db, "users", Cloud.me.uid), { welcome: Date.now() }).catch(() => { });
   go(to === "coach" ? "ajustes" : to); if (to === "coach") setTimeout(() => { const c = $("#acCode"); if (c) { c.scrollIntoView({ block: "center" }); c.focus(); } }, 50); usePending();
 }
+
+/* ----- guided tour: lights up one part of the screen at a time ----- */
+// [section, what to light up (empty: its button in the menu), title, text]
+const TOUR = [
+  ["hoy", "", "Hoy", "Tu punto de partida. Aquí ves qué te toca entrenar y cómo va tu semana."],
+  ["hoy", ".hoy-head [data-act='add']", "Agregar una sesión", "¿Vas a entrenar algo que no estaba en tu plan? Agrégalo con el +."],
+  ["hoy", "#checkin", "Check-in diario", "Cuéntale a Arce cómo llegas hoy. Si vienes cansado, te sugiere un entrenamiento más suave."],
+  ["calendario", "", "Calendario", "Tu semana completa. Toca <b>+ Añadir</b> en un día para programarlo, o repite una semana entera."],
+  ["progreso", "", "Progreso", "Aquí compruebas si de verdad estás mejorando."],
+  ["progreso", ".ptabs", "Cuatro formas de verlo", "Cuánto peso levantas, qué músculos te faltan, cómo van tus semanas y tus medidas."],
+  ["biblioteca", "", "Rutinas", "Aquí están los entrenamientos listos, para no partir de cero. Veamos qué hay adentro."],
+  ["biblioteca", "[data-tour='prog'], [data-tour='prog'] + .tgrid > :first-child", "Programas", "Varias semanas ya ordenadas. Toca <b>Programar</b> y se llenan solas en tu calendario."],
+  ["biblioteca", "[data-act='tpl-new']", "Nueva plantilla", "Aquí creas tu propia rutina, con tus ejercicios, y la usas las veces que quieras."],
+  ["biblioteca", "[data-tour='sug'], [data-tour='sug'] + .tgrid > :first-child", "Sugeridas", "Entrenamientos sueltos, listos para usar. Puedes programarlos o copiarlos y cambiarlos a tu gusto."],
+  ["alumnos", "", "Alumnos", "¿Entrenas a otras personas? Invítalas aquí y planifícales. Si entrenas solo tú, no lo necesitas."],
+  ["ajustes", "", "Ajustes", "Tu cuenta, tu unidad de peso y tus descansos. Aquí también pones el código de tu entrenador."],
+  ["ajustes", ".opin", "Cuéntanos qué te parece", "Si algo falla o no se entiende, escríbenos aquí. También puedes repetir este recorrido cuando quieras."]
+];
+const Tour = { i: -1 };
+function openTour(first) { if (Live.s) return; closeEditor(); Tour.first = !!first; Tour.i = 0; hideAuth(); let e = $("#tour"); if (!e) { e = document.createElement("div"); e.id = "tour"; e.className = "tour"; document.body.appendChild(e); }
+  e.innerHTML = `<div class="tour-h" aria-hidden="true"></div><div class="tour-c" role="dialog" aria-modal="true" aria-labelledby="tourT"></div>`; const app = document.querySelector(".app"); if (app) app.inert = true;
+  const stop = ev => ev.preventDefault(); e.addEventListener("touchmove", stop, { passive: false }); e.addEventListener("wheel", stop, { passive: false });
+  e.addEventListener("click", ev => { if (ev.target.closest(".tour-c")) return; const r = Tour.r; if (r && ev.clientX >= r.x && ev.clientX <= r.x + r.w && ev.clientY >= r.y && ev.clientY <= r.y + r.h) tourGo(1); });
+  clearInterval(Tour.tm); Tour.tm = setInterval(placeTour, 250); showTour(); }
+function closeTour() { clearInterval(Tour.tm); Tour.i = -1; Tour.r = null; const e = $("#tour"), app = document.querySelector(".app"); if (e) e.remove(); if (app) app.inert = false; }
+function endTour() { const first = Tour.first; closeTour(); if (first) { Auth.w = 3; showWelcome(); } else { go("ajustes"); toast("Eso es todo. Puedes repetirlo cuando quieras"); } }
+function tourGo(d) { const n = Tour.i + d; if (n < 0) return; if (n >= TOUR.length) { endTour(); return; } Tour.i = n; showTour(); }
+const tourEls = () => { const [r, sel] = TOUR[Tour.i]; return sel ? [...view.querySelectorAll(sel)] : [...document.querySelectorAll(`.navbtn[data-r="${r}"]`)]; };
+function showTour() {
+  const [r, sel, t, x] = TOUR[Tour.i], n = TOUR.length, c = $("#tour .tour-c"); if (App.route !== r) go(r); window.scrollTo(0, 0);
+  if (sel) { const b = tourBox(); if (b) { const room = innerHeight * .5; window.scrollTo(0, Math.max(0, b.y + scrollY - Math.max(84, (room - b.h) / 2))); } }
+  c.innerHTML = `<div class="tour-p" role="img" aria-label="Paso ${Tour.i + 1} de ${n}">${TOUR.map((_, k) => `<i class="${k <= Tour.i ? "on" : ""}"></i>`).join("")}</div><h2 id="tourT" tabindex="-1">${t}</h2><p>${x}</p>
+    <div class="tour-b"><button class="btn ghost" data-act="tour-x">Saltar</button><span class="spacer"></span>${Tour.i ? `<button class="btn" data-act="tour-b">Atrás</button>` : ""}<button class="btn pri" data-act="tour-n">${Tour.i === n - 1 ? "Terminar" : "Siguiente"}</button></div>`;
+  Tour.k = ""; placeTour(); const h = $("#tourT"); if (h) h.focus({ preventScroll: true });
+}
+function tourBox() { const l = tourEls().map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); if (!l.length) return null; const x = Math.min(...l.map(b => b.left)), y = Math.min(...l.map(b => b.top)); return { x, y, w: Math.max(...l.map(b => b.right)) - x, h: Math.max(...l.map(b => b.bottom)) - y }; }
+function placeTour() { // measured again a few times a second: news from the cloud can move things around
+  const e = $("#tour"); if (!e || Tour.i < 0) return; const H = e.firstChild, C = e.lastChild, W = innerWidth, V = innerHeight, nav = !TOUR[Tour.i][1], low = W <= 860, b = tourBox(), k = b ? [b.x, b.y, b.w, b.h, W, V].map(Math.round).join() : "0," + W + V; if (k === Tour.k) return; Tour.k = k;
+  if (!b) { Tour.r = null; H.style.cssText = `left:${W / 2}px;top:${V / 2}px;width:0;height:0;border-color:transparent`; C.style.cssText = `left:${Math.max(12, (W - 420) / 2)}px;top:${Math.max(12, (V - C.offsetHeight) / 2)}px`; return; }
+  let r; if (nav && low) { const d = Math.max(b.w, b.h) + 10; r = { x: clamp(b.x + b.w / 2 - d / 2, 3, W - d - 3), y: Math.min(b.y + b.h / 2 - d / 2, V - d - 3), w: d, h: d }; } else { const p = 8, y = Math.max(6, b.y - p); r = { x: Math.max(6, b.x - p), y, w: 0, h: 0 }; r.w = Math.min(W - 6, b.x + b.w + p) - r.x; r.h = Math.min(V - 6, b.y + b.h + p, y + V * .5) - y; }
+  Tour.r = r; H.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;border-radius:${nav && low ? "50%" : "20px"}`;
+  const cw = Math.min(420, W - 24), ch = C.offsetHeight, side = !low && r.x + r.w + 20 + cw < W && nav; let x = clamp(r.x + r.w / 2 - cw / 2, 12, W - cw - 12), y = V - r.y - r.h - 16 >= ch + 12 ? r.y + r.h + 16 : r.y - 16 - ch;
+  if (side) { x = r.x + r.w + 20; y = r.y; } C.style.cssText = `left:${x}px;top:${clamp(y, 12, Math.max(12, V - ch - 12))}px`;
+}
+document.addEventListener("keydown", e => { if (Tour.i < 0) return; if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); endTour(); } else if (e.key === "ArrowRight") tourGo(1); else if (e.key === "ArrowLeft") tourGo(-1); }, true);
 
 /* ----- opinions ----- */
 const OPK = { idea: "Una idea", falla: "Algo falló", duda: "No se entiende", bien: "Me gustó" };
@@ -2990,12 +3053,12 @@ function renderLib() {
     <div class="row" style="margin-top:4px"><button class="btn small pri" data-act="tpl-use" data-src="${src}" data-i="${i}">Programar</button>
     ${src === "mine" ? `<button class="btn small" data-act="tpl-edit" data-i="${i}">Editar</button><button class="btn small ghost danger" data-act="tpl-del" data-i="${i}">Eliminar</button>` : `<button class="btn small" data-act="tpl-copy" data-i="${i}">Copiar a mis plantillas</button>`}</div></div></div>`;
   return `<div class="head"><div><h1>Rutinas</h1><p class="sub">Plantillas reutilizables para programar más rápido.</p></div><button class="btn pri" data-act="tpl-new">Nueva plantilla</button></div>
-    <h2 style="margin-bottom:12px">Programas</h2>
+    <h2 style="margin-bottom:12px" data-tour="prog">Programas</h2>
     <div class="tgrid">${PROGRAMS.map(P => `<div class="tcard"><div class="scard sp-fuerza" style="flex-direction:column;align-items:flex-start"><div class="t">${esc(P.title)}</div><div class="m">${esc(P.desc)}</div>
       <div class="row" style="margin-top:4px"><button class="btn small pri" data-act="prog-open" data-id="${P.id}">Programar</button>${allSessions().some(s => s.program === P.id) ? `<span class="badge done">Cargado</span>` : ""}</div></div></div>`).join("")}</div>
     <h2 style="margin:28px 0 12px">Mis plantillas</h2>
     ${mine.length ? `<div class="tgrid">${mine.map((tp, i) => card(tp, "mine", i)).join("")}</div>` : `<div class="empty"><p>Aún no tienes plantillas. Crea una o copia una sugerida. También puedes guardar cualquier sesión como plantilla desde su editor.</p></div>`}
-    <h2 style="margin:28px 0 12px">Sugeridas</h2><div class="tgrid">${SUGGESTED.map((tp, i) => card(tp, "sug", i)).join("")}</div>`;
+    <h2 style="margin:28px 0 12px" data-tour="sug">Sugeridas</h2><div class="tgrid">${SUGGESTED.map((tp, i) => card(tp, "sug", i)).join("")}</div>`;
 }
 
 function pmcSVG(data) {
@@ -3200,7 +3263,7 @@ function openEditor(obj, opts = {}) {
   Ed.snap = JSON.stringify(Ed.obj); sheet.hidden = false; renderEditor(); document.body.style.overflow = "hidden";
   setTimeout(() => { const f = sheet.querySelector("[data-f='title']"); if (Ed.isNew && f) f.focus(); }, 30);
 }
-function closeEditor() { sheet.hidden = true; sheet.innerHTML = ""; Ed.obj = null; ML.s = null; App.fix = null; document.body.style.overflow = ""; }
+function closeEditor() { sheet.hidden = true; sheet.innerHTML = ""; Ed.obj = null; ML.s = null; App.fix = null; if (App.share && App.share.st) App.share.st = null; document.body.style.overflow = ""; }
 // Closing by X, Escape or a click outside never throws away typed work without asking
 function unsaved() {
   if (Ed.obj) return JSON.stringify(Ed.obj) !== Ed.snap;
@@ -3623,11 +3686,123 @@ function shareText(s, withW) {
   L.push(""); L.push("_Enviado desde Arce_");
   return L.join("\n");
 }
-function openShare(s, back) { App.share = { s, back: !!back, w: App.share ? App.share.w : true }; renderShare(); }
+/* ---------- Story image of a finished workout (1080 × 1920, drawn on the phone) ---------- */
+const ST_T = { foto: "Foto", sticker: "Sticker", musculos: "Músculos", record: "Récord" }, ST_LIME = "#C8F135", ST_BLACK = "#0B0D10", ST_WHITE = "#F2F4F7";
+const ST_M = { pec: "pecho", esp: "espalda", hf: "hombro", hl: "hombro", hp: "hombro", ts: "trapecio", tm: "trapecio", bi: "bíceps", tri: "tríceps", ant: "antebrazo", core: "core", lum: "lumbar", cua: "cuádriceps", isq: "isquios", glu: "glúteos", abd: "abductores", adu: "aductores", gem: "gemelos" };
+const stBig = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+// What the workout has to show. A record is the set marked PR; the kilos over "before" only when that weight was really never lifted
+function storyData(s) {
+  const r = analyze(s), st = isStrength(s), u = App.profile.unit, mus = {}, vol = {}; let rec = null;
+  if (st) (s.exercises || []).forEach(ex => {
+    const n = ex.sets.filter(x => x.done && x.type !== "C").length; if (!n) return; const sh = balShare(ex);
+    for (const k in sh) { mus[k] = Math.max(mus[k] || 0, sh[k]); const v = vol[ST_M[k]] || (vol[ST_M[k]] = [0, 0]); v[sh[k] >= 1 ? 0 : 1] += n; }
+    const top = ex.sets.filter(x => x.pr && x.done && num(x.aWeight) > 0 && num(x.aReps) > 0).sort((a, b) => setRM(ex, b) - setRM(ex, a))[0]; if (!top) return;
+    const best = bestE1rm(ex.name, s.id, s.date), gain = best ? setRM(ex, top) / best : 1, big = isCompound(ex) ? 1 : 0;
+    if (rec && (rec.big > big || (rec.big === big && rec.gain >= gain))) return;
+    let prev = 0; allSessions().forEach(o => { if (o.status !== "done" || o.id === s.id || o.date > s.date) return; (o.exercises || []).forEach(e => { if (liftKey(e.name) === liftKey(ex.name)) e.sets.forEach(x => { if (x.done && x.type !== "C") prev = Math.max(prev, num(x.aWeight) || 0); }); }); });
+    const w = num(top.aWeight), l = loadOf(ex); rec = { big, gain, name: ex.name, w, reps: num(top.aReps), more: prev && w > prev ? Math.round((w - prev) * 100) / 100 : 0, unit: l === "bw" ? `${u} extra` : l === "db" ? `${u} c/u` : u };
+  });
+  const min = Math.round(num(r.actualMin) || 0), km = num(s.aDist), all = Object.entries(vol), w = all.some(x => x[1][0]) ? 0 : 1, names = all.filter(x => x[1][w]).sort((a, b) => b[1][w] - a[1][w]).slice(0, 3).map(x => x[0]); // the muscles it was aimed at; the ones that only help stay in the drawing
+  const stats = [min ? ["min", "Duración", stBig(min), min === 1 ? "minuto" : "minutos"] : null];
+  if (st) { stats.push(r.setsDone ? ["sets", "Series", String(r.setsDone), r.setsDone === 1 ? "serie" : "series"] : null, r.volDone > 0 ? ["kg", u === "kg" ? "Kilos" : "Libras", stBig(r.volDone), u === "kg" ? "kilos movidos" : "libras movidas"] : null); }
+  else { stats.push(km ? ["km", "Distancia", fmtN(Math.round(km * 10) / 10), "kilómetros"] : null, km && min && s.sport === "carrera" ? ["pace", "Ritmo", fmtClock(min * 60 / km), "min por km"] : null, num(s.aHR) ? ["hr", "Pulso", String(Math.round(num(s.aHR))), "pulso medio"] : null); }
+  return { title: (s.title || SPORTS[s.sport] || "Entrenamiento").trim(), stats: stats.filter(Boolean), rec, mus, names: names.length ? names.join(", ").replace(/, ([^,]*)$/, " y $1").replace(/^./, c => c.toUpperCase()) : "", now: s.date === today() };
+}
+const stCan = (d, t) => t === "record" ? !!d.rec : t === "musculos" ? !!d.names : true;
+let stScale = 1; // the page's font face is enlarged by CSS and some browsers keep that on a canvas: sizes are corrected by measuring once
+const stFont = (c, size, sans) => { c.font = `${sans ? 600 : 700} ${size * (sans ? 1 : stScale)}px ${sans ? '"Barlow"' : '"Barlow Condensed"'}, "Arial Narrow", Arial, sans-serif`; };
+async function stReady() { try { await Promise.all([document.fonts.load('700 100px "Barlow Condensed"', "Aé8"), document.fonts.load('600 40px "Barlow"', "aé")]); } catch (e) { } const c = document.createElement("canvas").getContext("2d"); stScale = 1; stFont(c, 100); const w = c.measureText("Entrenamiento").width; if (w) stScale = clamp(ST_REF / w, .6, 1.4); }
+const ST_REF = 533; // width of that word at 100 px in the original face
+function stText(c, t, x, y, size, color, o = {}) { let z = size; stFont(c, z, o.sans); if (o.max) while (z > 30 && c.measureText(t).width > o.max) { z -= 2; stFont(c, z, o.sans); } c.fillStyle = color; c.textBaseline = "alphabetic"; c.textAlign = o.align || "left"; c.fillText(t, x, y); return { w: c.measureText(t).width, z }; }
+function stWrap(c, t, size, max, lines, min) { // the largest size that fits in those lines
+  for (let z = size; ; z -= 4) { stFont(c, z); const out = []; let l = ""; t.split(/\s+/).forEach(w => { const n = l ? l + " " + w : w; if (!l || c.measureText(n).width <= max) l = n; else { out.push(l); l = w; } }); out.push(l);
+    if (z <= min || (out.length <= lines && out.every(x => c.measureText(x).width <= max))) { const cut = out.slice(0, lines); if (out.length > lines) cut[lines - 1] += "…"; return { z, l: cut }; } }
+}
+function stBox(c, x, y, w, h, r, fill) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = fill; c.fill(); }
+function stLogo(c, x, y, w, body, line, bar) { const k = w / 88; c.save(); c.translate(x, y); c.scale(k, k); c.translate(-6, -12); c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = bar; c.lineWidth = 9; c.stroke(new Path2D("M34 50H66"));
+  const half = () => { c.fillStyle = c.strokeStyle = body; c.lineWidth = 2; const p = new Path2D("M41 23C35 15 24 15 20 22C12 23 8 32 12 39C6 44 6 55 12 59C8 67 13 76 21 76C25 84 36 84 41 77Z"); c.fill(p); c.stroke(p); c.strokeStyle = line; c.lineWidth = 4.2; c.stroke(new Path2D("M23 29C28 27 32 31 31 36M14 47C20 44 26 49 33 46M19 64C24 61 31 65 29 70")); };
+  half(); c.translate(100, 0); c.scale(-1, 1); half(); c.restore(); }
+function stBrand(c, x, y, size, color, body, line) { const w = size * 1.12; stLogo(c, x, y - w * .74, w, body, line, color); return w + size * .2 + stText(c, "arce.", x + w + size * .2, y - size * .06, size, color).w; }
+function stStats(c, list, x, y, max, size) { // numbers in a row; they shrink together when they do not fit
+  if (!list.length) return; let z = size, gap = size * .5; const w = () => list.map(s => { stFont(c, z); const a = c.measureText(s[2]).width; stFont(c, z * .32, 1); return Math.max(a, c.measureText(s[3]).width); });
+  let ws = w(); while (z > 60 && ws.reduce((a, b) => a + b, 0) + gap * (list.length - 1) > max) { z -= 4; gap = z * .5; ws = w(); }
+  let at = x; list.forEach((s, i) => { stText(c, s[2], at, y, z, ST_WHITE); stText(c, s[3], at, y + size * .4, z * .32, ST_WHITE, { sans: 1 }); at += ws[i] + gap; });
+}
+const stRec = d => `Récord: ${d.rec.name.toLowerCase()} ${fmtN(d.rec.w)} ${d.rec.unit} × ${fmtN(d.rec.reps)}`;
+function stPhoto(c, o) { const p = o.photo, k = Math.max(1080 / p.width, 1920 / p.height) * o.zoom, w = p.width * k, h = p.height * k; o.px = clamp(o.px, 0, 1); o.py = clamp(o.py, 0, 1); c.drawImage(p, (1080 - w) * o.px, (1920 - h) * o.py, w, h);
+  if (o.bw) { c.globalCompositeOperation = "saturation"; c.fillStyle = "#808080"; c.fillRect(0, 0, 1080, 1920); c.globalCompositeOperation = "source-over"; } }
+function drawStory(cv, d, o) {
+  const c = cv.getContext("2d"), stats = d.stats.filter(s => !o.off[s[0]]), rec = d.rec && !o.off.rec, H = 1920, L = 72, M = 936;
+  if (o.t === "sticker") { const sub = stats.length ? 190 : 0, pill = rec ? 104 : 0; cv.width = 960; cv.height = 196 + pill + sub; c.clearRect(0, 0, cv.width, cv.height); stBox(c, 0, 0, 960, cv.height, 60, "rgba(11,13,16,.9)");
+    const bw = 268; stBrand(c, 960 - 48 - bw, 138, 84, ST_WHITE, ST_LIME, ST_BLACK); stText(c, d.title, 48, 142, 128, ST_LIME, { max: 960 - 96 - bw - 30 });
+    if (pill) { stFont(c, 58); const t = stRec(d); let z = 58; while (z > 34 && c.measureText(t).width > 808) { z -= 2; stFont(c, z); } const w = c.measureText(t).width; stBox(c, 48, 186, w + 56, 84, 24, ST_LIME); stText(c, t, 76, 186 + 42 + z * .35, z, ST_BLACK); }
+    if (sub) stStats(c, stats, 48, 196 + pill + 92, 864, 112); return; }
+  cv.width = 1080; cv.height = H; c.fillStyle = ST_BLACK; c.fillRect(0, 0, 1080, H);
+  if (o.t === "foto") {
+    if (o.photo) stPhoto(c, o); else stLogo(c, 190, 390, 700, "#171B21", ST_BLACK, "#171B21");
+    const tt = stWrap(c, d.title, 158, M, 2, 84), th = tt.l.length * tt.z * .94, top = 1540 - (stats.length ? 176 : 0) - (rec ? 128 : 0) - th;
+    if (o.photo) { const g = c.createLinearGradient(0, top - 300, 0, H); g.addColorStop(0, "rgba(11,13,16,0)"); g.addColorStop(.4, "rgba(11,13,16,.86)"); g.addColorStop(1, "rgba(11,13,16,.97)"); c.fillStyle = g; c.fillRect(0, top - 300, 1080, H - top + 300); }
+    let y = top; tt.l.forEach(l => { y += tt.z * .94; stText(c, l, L, y - tt.z * .16, tt.z, ST_WHITE); });
+    if (rec) { let z = 62; const t = stRec(d); stFont(c, z); while (z > 36 && c.measureText(t).width > M - 56) { z -= 2; stFont(c, z); } const w = c.measureText(t).width; stBox(c, L, y + 22, w + 56, 94, 24, ST_LIME); stText(c, t, L + 28, y + 22 + 47 + z * .35, z, ST_BLACK); y += 128; }
+    if (stats.length) stStats(c, stats, L, y + 122, M, 120);
+    stBox(c, L, 196, 322, 108, 28, "rgba(11,13,16,.82)"); stBrand(c, L + 24, 282, 82, ST_WHITE, ST_LIME, ST_BLACK);
+  } else if (o.t === "musculos") {
+    stText(c, d.now ? "Hoy trabajé" : "Trabajé", L, 288, 74, ST_WHITE); const tt = stWrap(c, d.names, 150, M, 2, 90); let y = 300; tt.l.forEach(l => { y += tt.z * .94; stText(c, l, L, y - tt.z * .1, tt.z, ST_LIME); });
+    const y0 = y + 46, h = Math.min(880, 1380 - y0), k = h / 350; [[MAP_F, 290], [MAP_B, 790]].forEach(([map, cx]) => { c.save(); c.translate(cx, y0); c.scale(k, k); c.translate(-100, -4); stBody(c, map, d.mus); c.restore(); });
+    stStats(c, stats.slice(0, 2), L, 1548, 520, 120); stBrand(c, 1008 - 370, 1560, 116, ST_WHITE, ST_LIME, ST_BLACK);
+  } else if (o.t === "record" && d.rec) {
+    const R = d.rec; c.fillStyle = ST_LIME; c.fillRect(0, 0, 1080, H); stText(c, "Récord", L, 384, 196, ST_BLACK); stText(c, "nuevo", L, 564, 196, ST_BLACK); c.fillStyle = ST_BLACK; c.fillRect(0, 690, 1080, 660);
+    stText(c, R.name, L, 812, 84, ST_WHITE, { max: M }); const a = stText(c, fmtN(R.w), L, 1160, 400, ST_LIME, { max: R.unit.length > 2 ? 620 : 760 }); stText(c, R.unit, L + a.w + 26, 1160, R.unit.length > 2 ? 96 : 150, ST_LIME, { max: M - a.w - 26 });
+    stText(c, `${fmtN(R.reps)} ${R.reps === 1 ? "repetición" : "repeticiones"}, ${R.more ? `${fmtN(R.more)} ${App.profile.unit} más que antes` : "mi mejor marca"}`, L, 1276, 46, ST_WHITE, { sans: 1, max: M }); stBrand(c, L, 1552, 132, ST_BLACK, ST_BLACK, ST_LIME);
+  }
+}
+function stBody(c, map, mus) {
+  const dim = "#2A2F37", half = () => { c.lineCap = c.lineJoin = "round"; c.strokeStyle = c.fillStyle = dim; c.lineWidth = 19; c.stroke(new Path2D("M141 80 L151 122 L159 166")); c.lineWidth = 27; c.stroke(new Path2D("M118 196 L120 262 L118 334")); c.fill(new Path2D("M100 50 L112 54 C130 60 146 64 148 82 L136 104 C131 124 130 142 134 166 L135 200 L100 206 Z")); c.fill(new Path2D("M108 336 h20 l3 14 h-24 z")); c.beginPath(); c.ellipse(161, 182, 8, 12, 0, 0, 7); c.fill();
+    map.forEach(([k, p]) => { c.fillStyle = mus[k] >= 1 ? ST_LIME : mus[k] ? "#8DA53A" : "#56606D"; c.fill(new Path2D(p)); }); };
+  c.fillStyle = dim; c.beginPath(); c.ellipse(100, 27, 14.5, 18.5, 0, 0, 7); c.fill(); c.fillRect(92, 40, 16, 14); half(); c.save(); c.translate(200, 0); c.scale(-1, 1); half(); c.restore();
+}
+function paintStory() { // draws the preview and leaves the file ready: the phone only opens its menu if nothing has to be waited for after the tap
+  const o = App.share && App.share.st, cv = $("#stCv"); if (!o || !cv) return; drawStory(cv, App.share.d, o); o.file = null; clearTimeout(o.tm); const go = $('[data-act="st-go"]'); if (go) go.setAttribute("aria-busy", "true"); const k = o.k = (o.k || 0) + 1;
+  o.tm = setTimeout(() => cv.toBlob(b => { if (!b || o.k !== k) return; o.file = new File([b], `arce-${o.t}-${App.share.s.date}.png`, { type: "image/png" }); const g = $('[data-act="st-go"]'); if (g) g.removeAttribute("aria-busy"); }, "image/png"), 160);
+}
+const stShares = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] })); } catch (e) { return false; } }, stCopies = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+function renderStory() {
+  const S = App.share, s = S.s, d = S.d || (S.d = storyData(s)), o = S.st || (S.st = { t: d.rec ? "record" : d.names ? "musculos" : "foto", off: {}, bw: true, zoom: 1, px: .5, py: .3, photo: null });
+  const sc = sheet.querySelector(".sheet-b")?.scrollTop || 0, key = focusKey(sheet), chips = [...d.stats.map(x => [x[0], x[1]]), ...(d.rec ? [["rec", "Récord"]] : [])].filter(([k]) => o.t === "record" ? false : o.t === "musculos" ? d.stats.slice(0, 2).some(x => x[0] === k) : true), share = stShares();
+  const tip = o.t === "sticker" ? `En el menú elige <b>Guardar imagen</b>. Después, en Instagram, ponla sobre tu foto o video${stCopies() ? ". También puedes copiarla y pegarla en tu historia" : ""}.` : "En el menú elige <b>Instagram</b>. Si no aparece, toca <b>Guardar imagen</b> y súbela desde Instagram.";
+  sheet.innerHTML = `<div class="sheet-in" role="dialog" aria-modal="true" aria-label="Compartir entrenamiento"><div class="sheet-h"><div style="flex:1;min-width:0"><h2>Comparte tu sesión</h2><p class="sub" style="margin:2px 0 0">${esc(s.title || SPORTS[s.sport] || "Sesión")}</p></div><button class="iconbtn" data-act="ed-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-b">${shTabs("img")}
+      <div class="st-t" role="group" aria-label="Plantilla">${Object.entries(ST_T).map(([k, t]) => `<button data-act="st-t" data-v="${k}" aria-pressed="${o.t === k}"${stCan(d, k) ? "" : ` class="no"`}>${t}</button>`).join("")}</div>
+      <div class="st-pv${o.t === "sticker" ? " clear" : ""}"><canvas id="stCv" class="${o.t === "foto" && o.photo ? "pan" : ""}" role="img" aria-label="Vista previa: ${esc(ST_T[o.t])}"></canvas></div>
+      ${o.t === "foto" ? `<div class="row"><label class="btn st-pick" style="flex:1">${o.photo ? "Cambiar foto" : "Elegir foto"}<input type="file" accept="image/*" class="sr" id="stFile"></label>${o.photo ? `<button class="btn" data-act="st-bw" aria-pressed="${o.bw}">${o.bw ? "Ver a color" : "Blanco y negro"}</button>` : ""}</div>
+        ${o.photo ? `<label class="f">Acercar<input type="range" id="stZoom" min="1" max="2.5" step="0.05" value="${o.zoom}"></label><p class="muted" style="font-size:14px;margin:-6px 0 0">Arrastra la foto para acomodarla. No sale de tu teléfono hasta que la compartes.</p>` : ""}` : ""}
+      ${chips.length ? `<div><div class="muted" style="font-size:14px;margin-bottom:8px">Qué mostrar</div><div class="seg" role="group" aria-label="Qué mostrar">${chips.map(([k, t]) => `<button data-act="st-off" data-v="${k}" aria-pressed="${!o.off[k]}">${t}</button>`).join("")}</div></div>` : ""}
+      <p class="muted" style="font-size:14px;margin:0">${share ? tip : "Se descarga como imagen para que la subas desde tu teléfono."}</p></div>
+    <div class="sheet-f"><button class="btn pri" data-act="st-go" style="flex:1">${share ? "Compartir" : "Descargar imagen"}</button>${o.t === "sticker" && stCopies() ? `<button class="btn" data-act="st-copy">Copiar</button>` : ""}</div></div>`;
+  sheet.hidden = false; document.body.style.overflow = "hidden"; sheet.querySelector(".sheet-b").scrollTop = sc; refocus(sheet, key); paintStory(); if (!S.ready) stReady().then(() => { S.ready = true; if (App.share === S) paintStory(); });
+  const f = $("#stFile"), z = $("#stZoom"), cv = $("#stCv"); if (f) f.onchange = () => { if (f.files[0]) stLoad(f.files[0]); }; if (z) z.oninput = () => { o.zoom = num(z.value) || 1; paintStory(); };
+  if (o.t === "foto" && o.photo) { let p = null; cv.onpointerdown = e => { p = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch (x) { } }; cv.onpointerup = cv.onpointercancel = () => { p = null; };
+    cv.onpointermove = e => { if (!p) return; const k = 1080 / cv.getBoundingClientRect().width, ph = o.photo, q = Math.max(1080 / ph.width, 1920 / ph.height) * o.zoom, rx = 1080 - ph.width * q, ry = 1920 - ph.height * q; if (rx < -1) o.px += (e.clientX - p[0]) * k / rx; if (ry < -1) o.py += (e.clientY - p[1]) * k / ry; p = [e.clientX, e.clientY]; paintStory(); }; }
+}
+function stLoad(file) { const u = URL.createObjectURL(file), img = new Image(), S = App.share; img.onload = () => { const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); if (App.share !== S || !S.st) return; Object.assign(S.st, { photo: c, zoom: 1, px: .5, py: .3 }); renderStory(); };
+  img.onerror = () => { URL.revokeObjectURL(u); toast("No se pudo abrir esa foto. Prueba con otra"); }; img.src = u; }
+const shTabs = m => `<div class="seg" role="group" aria-label="Cómo compartir"><button data-act="sh-m" data-v="img" aria-pressed="${m === "img"}">Historia</button><button data-act="sh-m" data-v="txt" aria-pressed="${m === "txt"}">Mensaje</button></div>`;
+function stSave(f) { const u = URL.createObjectURL(f), a = document.createElement("a"); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast("Imagen descargada"); }
+const ST_ACT = {
+  "sh-m": a => { App.share.img = a.dataset.v === "img"; renderShare(); },
+  "st-t": a => { const t = a.dataset.v; if (!stCan(App.share.d, t)) { toast(t === "record" ? "Aparece los días en que superas una marca" : "Aparece en los entrenamientos de fuerza"); return; } App.share.st.t = t; renderStory(); },
+  "st-off": a => { const o = App.share.st, k = a.dataset.v; o.off[k] = !o.off[k]; renderStory(); },
+  "st-bw": () => { App.share.st.bw = !App.share.st.bw; renderStory(); },
+  "st-go": async () => { const f = App.share.st.file; if (!f) { toast("Preparando la imagen. Toca otra vez en un momento"); return; } if (!stShares()) { stSave(f); return; }
+    try { await navigator.share({ files: [f] }); } catch (e) { const n = e && e.name; if (n === "AbortError") return; if (n === "NotAllowedError" || n === "InvalidStateError") toast("El teléfono no abrió el menú. Toca Compartir otra vez"); else stSave(f); } },
+  "st-copy": async () => { const f = App.share.st.file; if (!f) { toast("Preparando la imagen. Toca otra vez en un momento"); return; } try { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); toast("Copiada. Pégala en tu historia"); } catch (e) { toast("No se pudo copiar. Usa Compartir y Guardar imagen"); } }
+};
+function openShare(s, back) { App.share = { s, back: !!back, w: App.share ? App.share.w : true, can: s.status === "done" && !back && ownView() }; App.share.img = App.share.can; renderShare(); }
 function renderShare() {
+  if (App.share.img) { renderStory(); return; }
   const { s, back, w } = App.share, txt = shareText(s, w), canNative = !!navigator.share;
   sheet.innerHTML = `<div class="sheet-in" role="dialog" aria-modal="true" aria-label="Compartir entrenamiento"><div class="sheet-h"><div style="flex:1;min-width:0"><h2>Compartir entrenamiento</h2><p class="sub" style="margin:2px 0 0">${esc(s.title || SPORTS[s.sport] || "Sesión")}</p></div><button class="iconbtn" data-act="ed-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="sheet-b">
+    <div class="sheet-b">${App.share.can ? shTabs("txt") : ""}
       ${isStrength(s) ? `<div><div class="seg"><button data-act="sh-w" data-v="1" aria-pressed="${w}">Con mis pesos</button><button data-act="sh-w" data-v="0" aria-pressed="${!w}">Sin pesos</button></div>
         <p class="muted" style="font-size:13px;margin:6px 0 0">${w ? "Incluye tus cargas. Útil para tu entrenador." : "Solo series, repeticiones y RPE: cada uno elige su peso. Útil para un compañero."}</p></div>` : ""}
       <textarea class="in shtxt" id="shTxt" rows="14" readonly aria-label="Texto a compartir">${esc(txt)}</textarea>
@@ -3715,6 +3890,7 @@ function openReview(id) {
       <button class="iconbtn" data-act="ed-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-b">
       <div class="score"><span class="num" style="color:var(--${r.compliance >= .9 ? "ok" : r.compliance >= .7 ? "warn" : "bad"})">${pct(r.compliance)}</span><div><b>Cumplimiento de lo planificado</b><p class="sub" style="margin:0">Promedio de series, volumen${isStrength(s) ? "" : ", bloques"} y tiempo frente al plan.</p></div></div>
+      ${ownView() ? `<button class="btn pri st-open" data-act="share" data-id="${s.id}">Crear historia para Instagram</button>` : ""}
       ${compareTable(s, r)}
       ${insightsHTML(s, r)}
       ${liftSuggestHTML(s)}
@@ -4015,6 +4191,7 @@ const ACT = {
   share: a => { const s = App.sessions[a.dataset.id]; if (s) openShare(s, false); },
   "sh-w": a => { App.share.w = a.dataset.v === "1"; renderShare(); },
   "sh-back": () => renderEditor(),
+  ...ST_ACT,
   "sh-copy": async () => { const t = $("#shTxt"), txt = shareText(App.share.s, App.share.w); let ok = false;
     try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); ok = true; } } catch (e) { }
     if (!ok && t) { try { t.focus(); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand("copy"); t.blur(); } catch (e) { } }
