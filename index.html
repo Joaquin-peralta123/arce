@@ -664,6 +664,16 @@ body.authing{overflow:hidden}
 .acc-row button[aria-pressed="true"]{border-color:var(--primary)}.acc-row i{width:18px;height:18px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
 html[data-adm] :is(.splash,.auth-brand,.brand) path[fill="#C8F135"]{fill:var(--adm);stroke:var(--adm)}
 html[data-adm] .splash-word span{color:var(--adm)}
+
+/* ---------- joining, privacy, welcome, opinions ---------- */
+.inl{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
+.ckset{display:flex;flex-direction:column;gap:14px}.priv{z-index:420}.auth-in.wide{max-width:640px}
+.privt{font-size:16px;line-height:1.5;color:var(--ink-2)}.privt h3{color:var(--ink);font-size:21px;margin:20px 0 4px}.privt p{margin:0}.privt ul{margin:4px 0 0;padding-left:20px;display:grid;gap:6px}.privt b{color:var(--ink)}
+.waitic{width:64px;height:64px;border-radius:20px;background:var(--surface-2);display:grid;place-items:center}.waitic svg{width:34px;height:34px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wl{gap:16px}.wl-dots{display:flex;gap:6px}.wl-dots i{flex:1;height:5px;border-radius:9px;background:var(--surface-3)}.wl-dots i.on{background:var(--primary)}.wl .auth-h{font-size:34px;line-height:1.05}.wl-map .bmap{max-width:300px}
+.wl-sets{display:grid;gap:8px;margin:22px 0}.wl-sets>div{display:grid;grid-template-columns:30px 1fr 1fr 40px;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:12px 14px}.wl-sets span{color:var(--ink-3)}.wl-sets b{font-family:var(--display);font-size:25px}.wl-sets i{width:36px;height:36px;border-radius:12px;background:var(--surface-3);display:grid;place-items:center;font-style:normal;font-weight:700}.wl-sets .ok i{background:var(--good);color:#0B0D10}
+.wl-ch{width:100%;height:auto;margin:22px 0}.wl-o{display:block;text-align:left;border:0;border-radius:18px;padding:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}.wl-o b{display:block;font-size:17px}.wl-o span{color:var(--ink-2);font-size:15px}
+.seats{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.seats .num{font-size:30px}.admh{margin:18px 0 0}.adm-tags .new{background:var(--primary);color:var(--primary-ink)}.opr.seen{opacity:.72}
 </style>
 </head>
 <body>
@@ -861,7 +871,8 @@ const FBCFG = {
 if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) FBCFG.authDomain = location.hostname;
 
 const Cloud = { db: null, auth: null, me: null, uid: null, timers: {}, pend: 0, off: navigator.onLine === false, synced: false, base: null, resumed: false, unsub: [], unsubMine: [], myProfile: null, meDoc: null, view: null, athletes: [], coaches: [], invites: [], stats: {}, statsBusy: {}, admin: false, dir: null, dirBusy: false, dirErr: "", dirKey: "", got: {} };
-const Auth = { mode: "in", consent: false, name: "", msg: "", busy: false, pendingCode: null };
+const APP_VER = "1 ene 2027", PRIV_V = 2; // PRIV_V goes up only when the privacy notice changes in substance: everyone accepts it again
+const Auth = { mode: "in", consent: false, ck: {}, w: 0, name: "", msg: "", busy: false, pendingCode: null };
 const viewingOther = () => !!(Cloud.me && Cloud.uid && Cloud.uid !== Cloud.me.uid);
 const COACH_FIELDS = ["phases", "restDays"]; // what a coach may change in an athlete's profile
 const lsKey = () => LS_KEY + ":" + Cloud.uid;
@@ -988,12 +999,30 @@ function listen(uid, name) {
 function startMine() {
   Cloud.unsubMine.forEach(f => { try { f(); } catch (e) { } }); Cloud.unsubMine = [];
   const F = FB, db = Cloud.db, me = Cloud.me.uid, rr = () => { if (["alumnos", "ajustes"].includes(App.route) || viewingOther()) renderSoft(); };
-  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "users", me), snap => { const d = snap.data() || {}; Cloud.meDoc = d; Cloud.got.me = 1; touchDir(); Cloud.myProfile = clone(d.profile || {}); if (viewingOther()) { overlayMine(); applyTheme(); } rr(); }, () => { }));
+  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "users", me), snap => { const d = snap.data() || {}; Cloud.meDoc = d; Cloud.got.me = 1; touchDir(); if (snap.exists() && !snap.metadata.fromCache) askRenew(); Cloud.myProfile = clone(d.profile || {}); if (viewingOther()) { overlayMine(); applyTheme(); } rr(); }, () => { }));
   Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "athletes"), snap => { Cloud.athletes = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))); Cloud.got.ath = 1; touchDir(); rr(); }, () => { }));
   Cloud.unsubMine.push(F.onSnapshot(F.collection(db, "users", me, "coaches"), snap => { Cloud.coaches = snap.docs.map(d => ({ uid: d.id, ...d.data() })); Cloud.got.co = 1; touchDir(); rr(); }, () => { }));
   Cloud.unsubMine.push(F.onSnapshot(F.query(F.collection(db, "invites"), F.where("coachUid", "==", me)), snap => { Cloud.invites = snap.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); rr(); }, () => { }));
-  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "admins", me), snap => { const was = Cloud.admin; Cloud.admin = snap.exists(); Cloud.adminKnown = true; applyTheme(); if (was !== Cloud.admin) { if (App.route === "admin") render(); else rr(); } }, () => { Cloud.admin = false; }));
+  Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "admins", me), snap => { const was = Cloud.admin; Cloud.admin = snap.exists(); Cloud.adminKnown = true; applyTheme(); if (Cloud.admin) watchRequests(); if (was !== Cloud.admin) { if (App.route === "admin") render(); else rr(); } }, () => { Cloud.admin = false; }));
   Cloud.unsubMine.push(F.onSnapshot(F.doc(db, "blocked", me), snap => { if (snap.exists()) kickOut(); }, () => { }));
+}
+function askRenew() {
+  const d = Cloud.meDoc || {}; if (!Cloud.me || Cloud.erasing || (d.consentV || 0) >= PRIV_V || lsGet("arce-priv:" + Cloud.me.uid) === String(PRIV_V) || Live.s || viewingOther() || !$("#auth").hidden) return; // never in the middle of a workout
+  Auth.ck = {}; authStep("renew");
+}
+// Admin: requests to join, live, so a new one shows up without opening the list
+function watchRequests() {
+  if (Cloud.unsubReq) return;
+  Cloud.unsubReq = FB.onSnapshot(FB.collection(Cloud.db, "requests"), s => { Cloud.reqs = s.docs.map(d => ({ ...d.data(), uid: d.id })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); Cloud.reqErr = false; if (["hoy", "admin", "ajustes"].includes(App.route) && !viewingOther()) renderSoft(); }, () => { Cloud.reqErr = true; Cloud.unsubReq = null; });
+}
+const reqWait = () => (Cloud.reqs || []).filter(r => r.status === "wait");
+const seatsMax = () => num(((viewingOther() ? Cloud.myProfile : App.profile) || {}).seats) || 20;
+// Seats taken: accounts in use plus the approved ones that have not come in yet
+const notIn = () => { const ids = new Set([Cloud.me.uid, ...(Cloud.dir || []).map(u => u.uid)]); return (Cloud.reqs || []).filter(r => r.status === "ok" && !ids.has(r.uid)); };
+const seatsUsed = () => new Set([Cloud.me.uid, ...(Cloud.dir || []).filter(u => !u.blocked).map(u => u.uid)]).size + notIn().length;
+function topNotice() {
+  const n = Cloud.admin && App.route === "hoy" && !viewingOther() ? reqWait().length : 0; if (!n) return "";
+  return `<div class="coachbar" role="status"><span style="flex:1;min-width:160px"><b>${n === 1 ? esc(reqWait()[0].name || "Una persona") + " quiere" : n + " personas quieren"} entrar a Arce</b></span><button class="btn small pri" data-act="adm-open">Revisar</button></div>`;
 }
 const SUSPENDED = "Tu cuenta está suspendida. Si crees que es un error, habla con quien te compartió Arce.";
 function kickOut() { Auth.msg = SUSPENDED; Auth.pendingCode = null; if (Live.s) closeLive(); FB.signOut(Cloud.auth); }
@@ -1018,6 +1047,7 @@ function hideSplash() {
 
 /* ----- sign-in ----- */
 async function initFirebase() {
+  await cleanDevice();
   if (!window.FB) { Auth.msg = "No se pudo cargar la app. Revisa tu conexión y vuelve a abrirla."; showAuth(); return; }
   setTimeout(hideSplash, 8000); // safety net: never leave the splash up
   const F = FB, app = F.initializeApp(FBCFG);
@@ -1028,26 +1058,53 @@ async function initFirebase() {
   F.onAuthStateChanged(Cloud.auth, user => { if (user) onSignedIn(user); else onSignedOut(); });
 }
 async function onSignedIn(user) {
-  const F = FB, ref = F.doc(Cloud.db, "users", user.uid);
+  if (Cloud.erasing) return; stopWatch(); // the live answer and the button can arrive together: only one goes on
+  const F = FB, D = (...p) => F.doc(Cloud.db, ...p), ref = D("users", user.uid), waitKey = "arce-wait:" + user.uid;
   Cloud.me = { uid: user.uid, email: user.email || "", name: user.displayName || Auth.name || "" };
-  try { const bl = await F.getDoc(F.doc(Cloud.db, "blocked", user.uid)); if (bl.exists()) { kickOut(); return; } } catch (e) { }
+  try { const bl = await F.getDoc(D("blocked", user.uid)); if (bl.exists()) { kickOut(); return; } } catch (e) { }
   let snap = null; try { snap = await F.getDoc(ref); } catch (e) { snap = null; }
+  if (!snap && lsGet(waitKey)) { authStep("wait"); return; } // still waiting, and no signal to ask again
   if (snap && !snap.exists()) {
-    if (!Auth.consent) { Auth.mode = "consent"; showAuth(); return; }
-    const name = (Auth.name || user.displayName || (user.email || "").split("@")[0]).trim();
-    try { await F.setDoc(ref, { name, email: user.email || "", createdAt: Date.now(), consentAt: Date.now(), profile: clone(defaultProfile()) }); }
-    catch (e) { Auth.msg = "No se pudo crear tu cuenta. Revisa tu conexión e inténtalo de nuevo."; Auth.mode = "in"; showAuth(); return; }
+    // New person: first asks to join; the account itself is created once an admin approves (firestore.rules enforces it)
+    let adm = false, rq = null; try { adm = (await F.getDoc(D("admins", user.uid))).exists(); } catch (e) { }
+    try { const r = await F.getDoc(D("requests", user.uid)); rq = r.exists() ? r.data() : null; } catch (e) { if (!adm) { authStep("in", PAUSED); return; } }
+    if (!rq && !Auth.consent) { authStep("consent"); return; }
+    const name = ((rq && rq.name) || Auth.name || user.displayName || (user.email || "").split("@")[0]).trim().slice(0, 120), now = Date.now();
+    if (!adm && !rq) {
+      rq = { name, email: user.email || "", createdAt: now, status: "wait", consentV: PRIV_V, consentAt: now };
+      if (Auth.pendingCode) { rq.code = Auth.pendingCode; try { const iv = await F.getDoc(D("invites", Auth.pendingCode)); if (iv.exists()) rq.by = String(iv.data().coachName || "").slice(0, 80); } catch (e) { } }
+      try { await F.setDoc(D("requests", user.uid), rq); } catch (e) { authStep("in", e && e.code === "permission-denied" ? PAUSED : "No se pudo enviar tu solicitud. Revisa tu conexión y entra de nuevo."); return; }
+    }
+    if (!adm && rq.status !== "ok") { lsSet(waitKey, "1"); authStep(rq.status === "no" ? "no" : "wait"); watchRequest(user); return; }
+    try { await F.setDoc(ref, { name, email: user.email || "", createdAt: now, consentV: (rq && rq.consentV) || PRIV_V, consentAt: (rq && rq.consentAt) || now, welcome: 0, profile: clone(defaultProfile()) }); }
+    catch (e) { authStep("in", "No se pudo crear tu cuenta. Revisa tu conexión e inténtalo de nuevo."); return; }
+    if (rq && rq.code && !Auth.pendingCode) Auth.pendingCode = rq.code;
   }
-  Auth.busy = false; Auth.msg = ""; hideAuth();
+  lsSet(waitKey, null); stopWatch();
+  Auth.busy = false; Auth.msg = ""; Auth.mode = "in"; hideAuth();
   startMine(); listen(user.uid); setTimeout(hideSplash, 4000);
-  if (Auth.pendingCode) { const c = Auth.pendingCode; Auth.pendingCode = null; setTimeout(() => redeem(c), 600); }
+  if (snap && !snap.exists()) openWelcome(); else usePending();
+}
+const PAUSED = "Por ahora no se pueden crear cuentas nuevas. Inténtalo más tarde.";
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } };
+function authStep(mode, msg) { Auth.busy = false; Auth.mode = mode; Auth.msg = msg || ""; showAuth(); if (mode === "in" && Cloud.auth && Cloud.auth.currentUser) { Auth.keepMsg = Auth.msg; FB.signOut(Cloud.auth); } }
+function usePending() { if (!Auth.pendingCode) return; const c = Auth.pendingCode; Auth.pendingCode = null; setTimeout(() => redeem(c), 600); }
+function stopWatch() { if (Cloud.unsubWait) { try { Cloud.unsubWait(); } catch (e) { } Cloud.unsubWait = null; } }
+// While waiting, the screen opens by itself the moment the request is approved
+function watchRequest(user) {
+  stopWatch(); let first = true;
+  Cloud.unsubWait = FB.onSnapshot(FB.doc(Cloud.db, "requests", user.uid), s => { const d = s.exists() ? s.data() : null; if (first && d && d.status !== "ok") { first = false; return; } if (!d || Cloud.erasing) return;
+    if (d.status === "ok") { stopWatch(); onSignedIn(user); } else if ((d.status === "no") !== (Auth.mode === "no")) authStep(d.status === "no" ? "no" : "wait"); }, () => { });
 }
 function onSignedOut() {
   Object.values(Cloud.timers).forEach(x => clearTimeout(x.t)); Cloud.timers = {}; leaveAccount(); Cloud.pend = 0; Cloud.base = null; Cloud.synced = false;
   [...Cloud.unsub, ...Cloud.unsubMine].forEach(f => { try { f(); } catch (e) { } }); Cloud.unsub = []; Cloud.unsubMine = [];
   Cloud.me = null; Cloud.uid = null; Cloud.view = null; Cloud.athletes = []; Cloud.coaches = []; Cloud.invites = []; Cloud.stats = {}; Cloud.admin = false; Cloud.adminKnown = true; Cloud.dir = null; Cloud.dirErr = ""; Cloud.dirKey = ""; Cloud.got = {}; clearTimeout(Cloud.dirTimer); if (App.route === "admin") App.route = "hoy";
   App.sessions = {}; App.profile = defaultProfile(); reindex(); applyTheme(); setSync("local");
-  Auth.mode = "in"; Auth.consent = false; Auth.name = "";
+  stopWatch(); if (Cloud.unsubReq) { try { Cloud.unsubReq(); } catch (e) { } Cloud.unsubReq = null; } Cloud.reqs = []; Cloud.fb = null; App.admT = null;
+  if (Auth.keepMsg) { Auth.msg = Auth.keepMsg; Auth.keepMsg = ""; }
+  Auth.mode = "in"; Auth.consent = false; Auth.name = ""; Auth.ck = {};
   Auth.busy = false; showAuth(); view.innerHTML = "";
 }
 function authErr(e) {
@@ -1057,29 +1114,44 @@ function authErr(e) {
     "auth/missing-password": "Escribe tu contraseña.", "auth/network-request-failed": "Sin conexión a internet.", "auth/too-many-requests": "Demasiados intentos. Espera unos minutos.",
     "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "", "auth/unauthorized-domain": "Este sitio aún no está autorizado para iniciar sesión con Google." })[c] ?? `No se pudo iniciar sesión (${c || "error"}).`;
 }
+// Three separate yeses: data, age, and what Arce is not
+const CONSENT = [["auConsent", `Leí y acepto el <button type="button" class="inl" data-act="priv">aviso de privacidad</button>, y que Arce guarde mis entrenamientos, mi peso, mis medidas y las molestias que anote.`],
+  ["auAge", "Tengo 18 años o más."],
+  ["auHealth", "Entiendo que Arce no reemplaza a un médico ni a un entrenador. Si tengo una lesión, una enfermedad o un dolor, consulto antes de entrenar."]];
+const consentHTML = () => `<div class="ckset">${CONSENT.map(([id, t]) => `<label class="auth-ck"><input type="checkbox" id="${id}" ${Auth.ck[id] ? "checked" : ""}> <span>${t}</span></label>`).join("")}</div>`;
+const readConsent = () => { CONSENT.forEach(([id]) => { const e = $("#" + id); if (e) Auth.ck[id] = e.checked; }); return CONSENT.every(([id]) => Auth.ck[id]); };
+const NEED3 = "Para seguir, marca las tres casillas.";
 function showAuth() {
   const el = $("#auth"), keep = { e: ($("#auEmail") || {}).value, p: ($("#auPass") || {}).value, n: ($("#auName") || {}).value };
   el.hidden = false; document.body.classList.add("authing"); hideSplash();
-  const up = Auth.mode === "up", consent = Auth.mode === "consent";
+  const up = Auth.mode === "up", consent = Auth.mode === "consent", mail = esc((Cloud.auth && Cloud.auth.currentUser && Cloud.auth.currentUser.email) || "esta cuenta");
+  if (["auConsent", "auAge", "auHealth"].some(i => $("#" + i))) readConsent();
   const logo = `<svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0B0D10"/>${APP_ICON_INNER}</svg>`;
-  const consentTxt = `Acepto que Arce guarde mis entrenamientos, medidas y peso para mostrarme mi progreso, y que solo los vean los entrenadores que yo vincule. Puedo desvincularlos o borrar mis datos cuando quiera. Quien administra Arce ve mi nombre, correo, último uso y si entreno a otras personas.`;
   el.innerHTML = `<div class="auth-in">
     <div class="auth-brand">${logo}<div><b>arce<span style="color:var(--primary)">.</span></b><small>Apunta · Revisa · Corrige · Evoluciona</small></div></div>
-    ${consent ? `<h1 class="auth-h">Un paso más</h1><p class="sub" style="margin:0">Es la primera vez que entras con ${esc((Cloud.auth && Cloud.auth.currentUser && Cloud.auth.currentUser.email) || "esta cuenta")}.</p>
-      <label class="auth-ck"><input type="checkbox" id="auConsent"> <span>${consentTxt}</span></label>
-      <button class="btn pri" data-act="au-consent">Crear mi cuenta</button><button class="btn ghost" data-act="au-out">Salir</button>` : `
+    ${consent ? `<h1 class="auth-h">Un paso más</h1><p class="sub" style="margin:0">Es la primera vez que entras con ${mail}. Arce está en prueba con un grupo pequeño: al enviar tu solicitud, revisamos si hay cupo.</p>
+      ${consentHTML()}
+      <button class="btn pri" data-act="au-consent">Enviar mi solicitud</button><button class="btn ghost" data-act="au-out">Salir</button>`
+    : Auth.mode === "renew" ? `<h1 class="auth-h">Actualizamos el aviso de privacidad</h1><p class="sub" style="margin:0">Ahora explica mejor qué guarda Arce, quién lo ve y cómo borrarlo. Tus datos siguen igual.</p>
+      ${consentHTML()}
+      <button class="btn pri" data-act="au-renew">Aceptar y seguir</button><button class="btn" data-act="export">Descargar mis datos</button><button class="btn ghost" data-act="ac-erase">Borrar mi cuenta</button><button class="btn ghost" data-act="au-out">Salir</button>`
+    : Auth.mode === "wait" ? `<div class="waitic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h1 class="auth-h">Tu solicitud está enviada</h1><p class="sub" style="margin:0">Arce está en prueba con un grupo pequeño y cada cuenta se aprueba a mano. Avísale a quien te pasó el enlace que ya te registraste con <b>${mail}</b>.</p><p class="sub" style="margin:0">Cuando te aprueben, entra con este mismo correo. Si dejas esta pantalla abierta, se abrirá sola.</p>
+      <button class="btn pri" data-act="au-check">Revisar ahora</button><button class="btn" data-act="au-out">Salir</button><button class="linkbtn" data-act="ac-erase">Cancelar mi solicitud y borrar mis datos</button>`
+    : Auth.mode === "no" ? `<h1 class="auth-h">Por ahora no hay cupo</h1><p class="sub" style="margin:0">Gracias por tu interés en Arce. El grupo de prueba está completo. Guardamos tu nombre y correo (${mail}) por si se abre un lugar.</p>
+      <button class="btn" data-act="au-out">Salir</button><button class="linkbtn" data-act="ac-erase">Borrar mis datos</button>` : `
     <div class="seg" role="group" aria-label="Acceso"><button data-act="au-mode" data-v="in" aria-pressed="${!up}">Entrar</button><button data-act="au-mode" data-v="up" aria-pressed="${up}">Crear cuenta</button></div>
     <form id="auForm" class="stack" novalidate>
       ${up ? `<label class="f">Tu nombre<input class="in" id="auName" autocomplete="name" value="${esc(Auth.name)}" placeholder="Como te verán tus entrenadores y alumnos"></label>` : ""}
       <label class="f">Correo<input class="in" id="auEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></label>
       <label class="f">Contraseña<input class="in" id="auPass" type="password" autocomplete="${up ? "new-password" : "current-password"}" placeholder="${up ? "Mínimo 6 caracteres" : ""}"></label>
-      ${up ? `<label class="auth-ck"><input type="checkbox" id="auConsent" ${Auth.consent ? "checked" : ""}> <span>${consentTxt}</span></label>` : ""}
+      ${up ? consentHTML() : ""}
       <button class="btn pri" type="submit" ${Auth.busy ? "disabled" : ""}>${Auth.busy ? "Un momento…" : up ? "Crear cuenta" : "Entrar"}</button>
     </form>
     <div class="auth-or"><span>o</span></div>
     <button class="btn" data-act="au-google" ${Auth.busy ? "disabled" : ""}>Continuar con Google</button>
     ${up ? "" : `<button class="linkbtn" data-act="au-forgot">¿Olvidaste tu contraseña?</button>`}
-    ${Auth.pendingCode ? `<p class="auth-note">Tienes una invitación de entrenador (código <b>${esc(Auth.pendingCode)}</b>). Entra o crea tu cuenta y se aplicará sola.</p>` : ""}`}
+    ${Auth.pendingCode ? `<p class="auth-note">Tienes una invitación de entrenador (código <b>${esc(Auth.pendingCode)}</b>). Entra o crea tu cuenta y se aplicará sola.</p>` : ""}
+    <button class="linkbtn" data-act="priv">Aviso de privacidad</button>`}
     <p class="auth-msg" role="alert">${esc(Auth.msg)}</p>
   </div>`;
   if (keep.e && $("#auEmail")) $("#auEmail").value = keep.e;
@@ -1090,9 +1162,9 @@ function showAuth() {
 function hideAuth() { const el = $("#auth"); el.hidden = true; el.innerHTML = ""; document.body.classList.remove("authing"); }
 async function authSubmit() {
   const F = FB, up = Auth.mode === "up", email = ($("#auEmail").value || "").trim(), pass = $("#auPass").value || "";
-  if (up) { Auth.name = ($("#auName").value || "").trim(); Auth.consent = $("#auConsent").checked;
+  if (up) { Auth.name = ($("#auName").value || "").trim(); Auth.consent = readConsent();
     if (!Auth.name) { Auth.msg = "Escribe tu nombre."; showAuth(); return; }
-    if (!Auth.consent) { Auth.msg = "Para crear tu cuenta, acepta cómo se usan tus datos."; showAuth(); return; } }
+    if (!Auth.consent) { Auth.msg = NEED3; showAuth(); return; } }
   Auth.busy = true; Auth.msg = ""; showAuth();
   try {
     if (up) { const cr = await F.createUserWithEmailAndPassword(Cloud.auth, email, pass); try { await F.updateProfile(cr.user, { displayName: Auth.name }); } catch (e) { } }
@@ -1101,7 +1173,7 @@ async function authSubmit() {
 }
 async function authGoogle() {
   const F = FB, prov = new F.GoogleAuthProvider();
-  if (Auth.mode === "up") { const c = $("#auConsent"); Auth.consent = !!(c && c.checked); const n = $("#auName"); Auth.name = n ? n.value.trim() : ""; }
+  if (Auth.mode === "up") { Auth.consent = readConsent(); const n = $("#auName"); Auth.name = n ? n.value.trim() : ""; }
   Auth.msg = ""; Auth.busy = true; showAuth();
   const standalone = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   // Redirect only works well when the app is served from Firebase Hosting (same site as the sign-in helper)
@@ -1117,8 +1189,22 @@ const AUTH_ACT = {
   "au-google": () => authGoogle(),
   "au-forgot": async () => { const email = (($("#auEmail") || {}).value || "").trim(); if (!email) { Auth.msg = "Escribe tu correo arriba y vuelve a tocar «¿Olvidaste tu contraseña?»."; showAuth(); return; }
     try { await FB.sendPasswordResetEmail(Cloud.auth, email); Auth.msg = "Te enviamos un correo para crear una contraseña nueva. Revisa también spam."; } catch (e) { Auth.msg = authErr(e); } showAuth(); },
-  "au-consent": () => { if (!$("#auConsent").checked) { Auth.msg = "Para continuar, acepta cómo se usan tus datos."; showAuth(); return; } Auth.consent = true; Auth.mode = "in"; const u = Cloud.auth.currentUser; if (u) onSignedIn(u); },
-  "au-out": () => { Auth.mode = "in"; Auth.consent = false; FB.signOut(Cloud.auth); },
+  "au-consent": () => { if (!readConsent()) { Auth.msg = NEED3; showAuth(); return; } Auth.consent = true; const u = Cloud.auth.currentUser; if (u) onSignedIn(u); },
+  "au-renew": () => { if (!readConsent()) { Auth.msg = NEED3; showAuth(); return; } const at = Date.now(); lsSet("arce-priv:" + Cloud.me.uid, String(PRIV_V)); Auth.ck = {}; Auth.mode = "in"; Auth.msg = ""; hideAuth();
+    FB.updateDoc(FB.doc(Cloud.db, "users", Cloud.me.uid), { consentV: PRIV_V, consentAt: at }).catch(() => lsSet("arce-priv:" + Cloud.me.uid, null)); },
+  "au-check": a => { const u = Cloud.auth.currentUser; if (!u) return; a.disabled = true; a.textContent = "Revisando…"; onSignedIn(u).then(() => { if (Auth.mode === "wait" && !$("#auth").hidden) { Auth.msg = Cloud.off ? "Sin conexión. Revisa tu internet." : "Todavía no. Te abriremos la puerta apenas te aprueben."; showAuth(); } }); },
+  "au-out": () => { Auth.mode = "in"; Auth.consent = false; flushWrites(); FB.signOut(Cloud.auth); },
+  priv: () => openPrivacy(), "priv-x": () => { const e = $("#priv"); if (e) e.remove(); },
+  "ac-erase": () => openErase(), "ac-erase-go": () => eraseMine(),
+  opin: () => openOpinion(), "op-kind": a => { App.opK = a.dataset.v; sheet.querySelectorAll("[data-act='op-kind']").forEach(b => b.setAttribute("aria-pressed", b === a)); }, "op-send": () => sendOpinion(),
+  "wl-next": () => { Auth.w++; showWelcome(); }, "wl-back": () => { Auth.w--; showWelcome(); }, "wl-go": a => endWelcome(a.dataset.v), "wl-open": () => openWelcome(),
+  "adm-tab": a => { App.admT = a.dataset.v; render(); if (App.admT === "op") loadOpinions(); },
+  "rq-ok": a => { const r = (Cloud.reqs || []).find(x => x.uid === a.dataset.uid); if (!r) return; App.admT = "rq"; const go = () => admDo(() => FB.updateDoc(FB.doc(Cloud.db, "requests", r.uid), { status: "ok", at: Date.now() }), `Aprobada. Avísale a ${r.name || "esa persona"} que ya puede entrar`);
+    const n = seatsUsed(), m = seatsMax(); if (n >= m) askConfirm("El cupo está completo", `Ya hay ${n} personas de ${m}. Si apruebas a ${r.name || r.email}, te pasas del cupo.`, "Aprobar igual", go); else go(); },
+  "rq-no": a => { const r = (Cloud.reqs || []).find(x => x.uid === a.dataset.uid); if (!r) return; App.admT = "rq"; askConfirm("Dejar fuera", `${r.name || r.email} verá que por ahora no hay cupo. Puedes aprobarla más adelante desde la lista.`, "Dejar fuera", () => admDo(() => FB.updateDoc(FB.doc(Cloud.db, "requests", r.uid), { status: "no", at: Date.now() }), "Listo")); },
+  "adm-seats": a => { const n = Math.max(1, Math.min(999, seatsMax() + Number(a.dataset.v))); App.profile.seats = n; saveProfile(); render(); },
+  "op-seen": a => admOp(() => FB.updateDoc(FB.doc(Cloud.db, "feedback", a.dataset.id), { seen: true })),
+  "op-del": a => askConfirm("Borrar opinión", "Se borra para siempre.", "Borrar", () => admOp(() => FB.deleteDoc(FB.doc(Cloud.db, "feedback", a.dataset.id))), true),
   "ac-out": () => askConfirm("Cerrar sesión", "Tus datos quedan guardados en tu cuenta. Para volver, entra con el mismo correo.", "Cerrar sesión", () => { if (typeof Live !== "undefined" && Live.s) { toast("Termina o cierra el entrenamiento en curso primero"); return; } flushWrites(); Auth.mode = "in"; Auth.consent = false; FB.signOut(Cloud.auth); }),
   "ac-name": async () => { const n = ($("#acName").value || "").trim(); if (!n) return; try { await FB.updateDoc(FB.doc(Cloud.db, "users", Cloud.me.uid), { name: n }); toast("Nombre guardado"); } catch (e) { toast("No se pudo guardar el nombre"); } },
   "ac-redeem": () => { const c = ($("#acCode").value || "").trim(); if (c) redeem(c); else toast("Escribe el código que te dio tu entrenador"); },
@@ -1136,15 +1222,15 @@ const AUTH_ACT = {
     askConfirm("Quitar alumno", `Dejarás de ver los entrenamientos de ${at.name || "este alumno"}. Sus datos y las sesiones que le planificaste se quedan en su cuenta.`, "Quitar", async () => {
       const F = FB, b = F.writeBatch(Cloud.db); b.delete(F.doc(Cloud.db, "users", Cloud.me.uid, "athletes", at.uid)); b.delete(F.doc(Cloud.db, "users", at.uid, "coaches", Cloud.me.uid));
       try { await b.commit(); if (Cloud.uid === at.uid) exitView(); toast("Alumno quitado"); } catch (e) { toast("No se pudo quitar"); } }, true); },
-  "adm-open": () => { go("admin"); loadDir(); },
+  "adm-open": () => { App.admT = null; go("admin"); loadDir(); loadOpinions(); },
   "adm-color": a => { if (!ACCENTS[a.dataset.v] || viewingOther()) return; App.profile.accent = a.dataset.v; saveProfile(); render(); },
   "adm-back": () => go("ajustes"),
-  "adm-refresh": () => loadDir(),
+  "adm-refresh": () => { loadDir(); loadOpinions(); },
   "adm-filter": a => { App.admF = a.dataset.v; render(); },
   "adm-block": a => { const u = dirOf(a.dataset.uid); if (!u) return;
     askConfirm("Suspender cuenta", `${u.name || u.email} no podrá entrar a Arce ni ver o guardar datos. No se borra nada y puedes reactivarla cuando quieras.`, "Suspender", () => admDo(() => blockDoc(u), "Cuenta suspendida"), true); },
   "adm-unblock": a => { const u = dirOf(a.dataset.uid); if (!u) return;
-    askConfirm("Reactivar cuenta", u.erased ? `${u.name || u.email} podrá volver a entrar y empezar de cero. Sus datos anteriores ya se eliminaron.` : `${u.name || u.email} podrá volver a entrar y encontrará sus datos como estaban.`, "Reactivar", () => admDo(() => FB.deleteDoc(FB.doc(Cloud.db, "blocked", u.uid)), "Cuenta reactivada")); },
+    askConfirm("Reactivar cuenta", u.erased ? `${u.name || u.email} podrá volver a entrar y empezar de cero. Sus datos anteriores ya se eliminaron.` : `${u.name || u.email} podrá volver a entrar y encontrará sus datos como estaban.`, "Reactivar", () => admDo(async () => { await FB.deleteDoc(FB.doc(Cloud.db, "blocked", u.uid)); if (u.erased) await FB.setDoc(FB.doc(Cloud.db, "requests", u.uid), { name: u.name || "", email: u.email || "", createdAt: Date.now(), status: "ok" }); }, "Cuenta reactivada")); },
   "adm-erase": a => { const u = dirOf(a.dataset.uid); if (!u) return;
     askConfirm("Eliminar cuenta", `Se borrarán para siempre los entrenamientos, rutinas, medidas y vínculos de ${u.name || "esta persona"} (${u.email}). No podrá volver a entrar. Esto no se puede deshacer.`, "Eliminar para siempre", () => admDo(() => eraseAccount(u), "Cuenta eliminada"), true); },
   "inv-copy": async () => { const t = inviteText(App.inviteCode); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { } toast(ok ? "Invitación copiada" : "No se pudo copiar"); },
@@ -1162,7 +1248,7 @@ function readInviteHash() {
 addEventListener("hashchange", () => { if (!readInviteHash()) return;
   if (Cloud.me) { const c = Auth.pendingCode; Auth.pendingCode = null; redeem(c); } else showAuth(); });
 const inviteLink = code => `${location.origin}${location.pathname}#codigo=${code}`;
-const inviteText = code => `Te invito a entrenar conmigo en Arce: ahí te planifico las rutinas y sigo tu progreso.\n\n1. Abre este enlace y crea tu cuenta (es gratis): ${inviteLink(code)}\n2. Si te lo pide, usa el código *${code}*`;
+const inviteText = code => `Te invito a entrenar conmigo en Arce: ahí te planifico las rutinas y sigo tu progreso.\n\n1. Abre este enlace y crea tu cuenta (es gratis): ${inviteLink(code)}\n2. Si te lo pide, usa el código *${code}*\n3. Arce está en prueba con pocas personas: tu cuenta se aprueba a mano, así que avísame cuando te registres`;
 async function newInvite() {
   const F = FB, AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   for (let t = 0; t < 5; t++) {
@@ -1255,9 +1341,10 @@ function accountPanel() {
     <h3 style="margin-top:6px">Mis entrenadores</h3>
     ${cs.length ? cs.map(c => `<div class="row" style="align-items:center"><span class="avatar sm">${esc(initials(c.name))}</span><span style="flex:1;min-width:0">${esc(c.name || "Entrenador")}<span class="muted" style="font-size:13px"> · desde ${esc(fmtShort(new Date(c.since || Date.now()).toISOString().slice(0, 10)))}</span></span><button class="btn small ghost" data-act="co-unlink" data-uid="${esc(c.uid)}">Desvincular</button></div>`).join("") : `<p class="muted" style="margin:0;font-size:14px">No tienes entrenadores vinculados. Si alguien te entrena, pídele su código.</p>`}
     <div class="row" style="align-items:flex-end"><label class="f" style="flex:1">Código de un entrenador<input class="in" id="acCode" placeholder="Ej: K7M2QX" autocapitalize="characters" autocomplete="off"></label><button class="btn" data-act="ac-redeem">Vincular</button></div>
-    <p class="muted" style="margin:0;font-size:13px">Tus entrenamientos y medidas los ven en Arce solo los entrenadores que vinculas. Quien administra Arce ve tu nombre, correo, último uso y si entrenas a otras personas.</p>
-    <button class="btn ghost" data-act="ac-out" style="align-self:flex-start">Cerrar sesión</button></section>
-    ${Cloud.admin ? `<section class="panel stack"><h3>Administración</h3><p class="muted" style="margin:0;font-size:14px">Revisa quiénes usan Arce, quiénes entrenan a otras personas, y suspende o elimina cuentas.</p><button class="btn pri" data-act="adm-open" style="align-self:flex-start">Ver cuentas</button>
+    <p class="muted" style="margin:0;font-size:13px">Tus entrenamientos y medidas los ven en Arce solo los entrenadores que vinculas. Quien administra Arce ve ahí tu nombre, correo, último uso y si entrenas a otras personas. <button type="button" class="inl" data-act="priv">Aviso de privacidad</button></p>
+    <div class="row"><button class="btn" data-act="ac-out">Cerrar sesión</button><span class="spacer"></span><button class="btn ghost adm-del" data-act="ac-erase">Borrar mi cuenta</button></div></section>
+    <section class="panel stack opin"><h3>Ayúdanos a mejorar Arce</h3><p class="muted" style="margin:0;font-size:14px">Cuéntanos qué te gusta, qué falla o qué no se entiende. Lo leemos todo.</p><div class="row"><button class="btn pri" data-act="opin">Enviar opinión</button><button class="btn ghost" data-act="wl-open">Ver la bienvenida</button></div></section>
+    ${Cloud.admin ? `<section class="panel stack"><h3>Administración</h3><p class="muted" style="margin:0;font-size:14px">Revisa quiénes usan Arce, quiénes entrenan a otras personas, aprueba a los nuevos y lee las opiniones.</p><button class="btn pri" data-act="adm-open" style="align-self:flex-start">Ver cuentas${reqWait().length ? ` (${reqWait().length} esperando)` : ""}</button>
       <h3 style="margin-top:6px">Color de tu app</h3><p class="muted" style="margin:0;font-size:14px">Solo tú ves este color. Los demás siguen con el lima de Arce.</p>
       <div class="acc-row" role="group" aria-label="Color de tu app">${Object.entries(ACCENTS).map(([k, v]) => `<button data-act="adm-color" data-v="${k}" aria-pressed="${k === accentKey()}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join("")}</div></section>` : ""}`;
 }
@@ -1300,19 +1387,147 @@ async function admDo(fn, ok) {
   loadDir();
 }
 const blockDoc = (u, extra) => FB.setDoc(FB.doc(Cloud.db, "blocked", u.uid), { name: u.name || "", email: u.email || "", createdAt: u.createdAt || 0, at: Date.now(), ...(extra || {}) });
-async function eraseAccount(u) {
-  const F = FB, db = Cloud.db, D = (...p) => F.doc(db, ...p);
-  await blockDoc(u); // the account must be suspended before its data can be erased
-  const [ss, co, at, inv] = await Promise.all([F.getDocs(F.collection(db, "users", u.uid, "sessions")), F.getDocs(F.collection(db, "users", u.uid, "coaches")), F.getDocs(F.collection(db, "users", u.uid, "athletes")), F.getDocs(F.query(F.collection(db, "invites"), F.where("coachUid", "==", u.uid)))]);
+// Everything an account has, in the order the rules allow: links first, its own document last
+async function wipeAll(uid) {
+  const F = FB, db = Cloud.db, D = (...p) => F.doc(db, ...p), q = (c, f) => F.getDocs(F.query(F.collection(db, c), F.where(f, "==", uid)));
+  const [ss, co, at, inv, fb] = await Promise.all([F.getDocs(F.collection(db, "users", uid, "sessions")), F.getDocs(F.collection(db, "users", uid, "coaches")), F.getDocs(F.collection(db, "users", uid, "athletes")), q("invites", "coachUid"), q("feedback", "uid").catch(() => ({ docs: [] }))]);
   const refs = [], links = []; // links go in small groups: Firestore limits the rule look-ups of one batch
-  ss.docs.forEach(d => refs.push(D("users", u.uid, "sessions", d.id)));
-  co.docs.forEach(d => links.push(D("users", d.id, "athletes", u.uid), D("users", u.uid, "coaches", d.id)));
-  at.docs.forEach(d => links.push(D("users", d.id, "coaches", u.uid), D("users", u.uid, "athletes", d.id)));
-  inv.docs.forEach(d => refs.push(D("invites", d.id)));
-  refs.push(D("users", u.uid), D("directory", u.uid));
+  ss.docs.forEach(d => refs.push(D("users", uid, "sessions", d.id)));
+  co.docs.forEach(d => links.push(D("users", d.id, "athletes", uid), D("users", uid, "coaches", d.id)));
+  at.docs.forEach(d => links.push(D("users", d.id, "coaches", uid), D("users", uid, "athletes", d.id)));
+  inv.docs.forEach(d => refs.push(D("invites", d.id))); fb.docs.forEach(d => links.push(D("feedback", d.id)));
   const wipe = async (list, n) => { for (let i = 0; i < list.length; i += n) { const b = F.writeBatch(db); list.slice(i, i + n).forEach(r => b.delete(r)); await b.commit(); } };
   await wipe(links, 6); await wipe(refs, 200);
-  await blockDoc(u, { erased: true });
+  await F.deleteDoc(D("directory", uid)); await F.deleteDoc(D("users", uid)); await F.deleteDoc(D("requests", uid)).catch(() => { });
+}
+async function eraseAccount(u) {
+  await blockDoc(u); // the account must be suspended before its data can be erased
+  await wipeAll(u.uid); await blockDoc(u, { erased: true });
+}
+const withGoogle = u => !!(u && (u.providerData || []).some(p => p.providerId === "google.com") && !(u.providerData || []).some(p => p.providerId === "password"));
+function openErase() {
+  if (Live.s) { toast("Termina o cierra el entrenamiento en curso primero"); return; }
+  if (Cloud.admin) { toast("Eres quien administra Arce: tu cuenta no se puede borrar desde aquí"); return; }
+  const u = Cloud.auth.currentUser, g = withGoogle(u), only = ["wait", "no"].includes(Auth.mode) && !$("#auth").hidden, old = $("#priv"); if (!u) return; if (old) old.remove();
+  const e = document.createElement("div"); e.className = "auth priv"; e.id = "priv"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-label", "Borrar mi cuenta");
+  e.innerHTML = `<div class="auth-in"><h1 class="auth-h">${only ? "Borrar mis datos" : "Borrar mi cuenta"}</h1>
+    <p class="sub" style="margin:0">${only ? "Se borran tu solicitud, tu nombre y tu correo." : "Se borran para siempre tus entrenamientos, rutinas, medidas, opiniones y los vínculos con entrenadores o alumnos."} No se puede deshacer.</p>
+    ${only ? "" : `<button class="btn" data-act="export">Descargar una copia antes</button>`}
+    ${g ? `<p class="sub" style="margin:0">Para confirmar que eres tú, te pediremos entrar con Google una vez más.</p>` : `<label class="f">Tu contraseña, para confirmar que eres tú<input class="in" type="password" id="erPass" autocomplete="current-password"></label>`}
+    <button class="btn danger" data-act="ac-erase-go">Borrar para siempre</button><button class="btn" data-act="priv-x">Cancelar</button><p class="auth-msg" id="erMsg" role="alert"></p></div>`;
+  document.body.appendChild(e);
+}
+async function eraseMine() {
+  const F = FB, u = Cloud.auth.currentUser, m = t => { const e = $("#erMsg"); if (e) e.textContent = t; }, btn = $("#priv [data-act='ac-erase-go']"), g = withGoogle(u); if (!u || (btn && btn.disabled)) return;
+  const pass = g ? "" : ($("#erPass").value || ""); if (!g && !pass) { m("Escribe tu contraseña."); return; }
+  if (Cloud.off) { m("Necesitas conexión a internet para borrar tu cuenta."); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "Borrando…"; } m(""); Cloud.erasing = true;
+  const undo = t => { Cloud.erasing = false; if (btn) { btn.disabled = false; btn.textContent = "Borrar para siempre"; } m(t); };
+  // a fresh sign-in first: Firebase asks for it to delete an account, and nothing is erased if it fails
+  try { const cr = g ? await F.signInWithPopup(Cloud.auth, new F.GoogleAuthProvider()) : await F.signInWithEmailAndPassword(Cloud.auth, u.email, pass);
+    if (cr.user.uid !== u.uid) { Cloud.erasing = false; toast("Entraste con otra cuenta de Google. No se borró nada."); location.reload(); return; } } catch (e) { undo(authErr(e) || "No se confirmó. No se borró nada."); return; }
+  [...Cloud.unsub, ...Cloud.unsubMine].forEach(f => { try { f(); } catch (e) { } }); Cloud.unsub = []; Cloud.unsubMine = []; stopWatch();
+  Object.values(Cloud.timers).forEach(x => clearTimeout(x.t)); Cloud.timers = {}; clearTimeout(Cloud.dirTimer); clearTimeout(lsTimer); lsTimer = null; const key = Cloud.uid ? lsKey() : ""; Cloud.uid = null;
+  try { await wipeAll(u.uid); } catch (e) { m("No se completó el borrado. Revisa tu conexión y toca de nuevo."); if (btn) { btn.disabled = false; btn.textContent = "Borrar para siempre"; } return; }
+  try { await Cloud.auth.currentUser.delete(); } catch (e) { try { await F.signOut(Cloud.auth); } catch (e2) { } }
+  try { Object.keys(localStorage).filter(k => k === key || k.includes(u.uid)).forEach(k => localStorage.removeItem(k)); localStorage.setItem("arce-gone", "1"); } catch (e) { }
+  location.reload();
+}
+// Second half, on the next start: the copy Firestore kept on this device goes too
+async function cleanDevice() {
+  if (!lsGet("arce-gone")) return; lsSet("arce-gone", null); Auth.msg = "Tu cuenta y tus datos se borraron. Gracias por haber probado Arce.";
+  try { const l = indexedDB.databases ? await indexedDB.databases() : []; l.filter(d => /^firestore\//.test(d.name || "")).forEach(d => indexedDB.deleteDatabase(d.name)); } catch (e) { }
+}
+
+/* ----- privacy notice ----- */
+function openPrivacy() {
+  const old = $("#priv"); if (old) old.remove(); const e = document.createElement("div"); e.className = "auth priv"; e.id = "priv"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-label", "Aviso de privacidad");
+  e.innerHTML = `<div class="auth-in wide"><div class="row" style="align-items:center;flex-wrap:nowrap"><h1 class="auth-h" style="flex:1">Aviso de privacidad</h1><button class="iconbtn" data-act="priv-x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="privt"><p class="muted">Vigente desde el 1 de enero de 2027.</p>
+  <h3>En corto</h3><ul><li>Guardamos lo que tú anotas, para mostrarte tu progreso.</li><li>No vendemos tus datos, no mostramos publicidad y no usamos herramientas de seguimiento.</li><li>Puedes descargar o borrar todo cuando quieras, desde Ajustes.</li></ul>
+  <h3>Quién responde por tus datos</h3><p>Joaquín Peralta, creador de Arce, un proyecto personal y gratuito hecho en Chile. Escríbele desde Ajustes, en “Enviar opinión”.</p>
+  <h3>Qué guardamos</h3><ul><li><b>Tu cuenta:</b> nombre, correo, fechas de registro y de último uso. Tu contraseña la maneja Google; nosotros no podemos verla.</li><li><b>Tus entrenamientos:</b> sesiones, pesos, repeticiones, esfuerzo, notas y rutinas.</li><li><b>Datos sobre tu cuerpo y tu salud, si los anotas:</b> peso, medidas, porcentaje de grasa, sueño, cansancio y molestias. Son datos sensibles y los guardamos solo porque lo aceptas.</li><li><b>Tus opiniones:</b> lo que nos escribas y el tipo de teléfono.</li></ul>
+  <h3>Para qué</h3><p>Para mostrarte tu progreso, ajustar tus cargas, sincronizar tus dispositivos, compartir con tu entrenador si lo vinculas y mejorar Arce con tus opiniones. Para nada más.</p>
+  <h3>Quién los ve</h3><ul><li><b>Tú.</b></li><li><b>Los entrenadores que tú vincules.</b> Puedes desvincularlos en Ajustes.</li><li><b>Quien administra Arce</b> ve en la app tu nombre, correo, último uso, a cuántas personas entrenas y tus opiniones. Como dueño del proyecto también tiene acceso técnico a la base de datos; solo entra si hace falta para resolver un problema o si la ley lo exige.</li><li><b>Google,</b> que presta el servicio donde se guardan (Firebase).</li></ul>
+  <h3>Dónde están</h3><p>Los entrenamientos se guardan en servidores de Google en São Paulo, Brasil. Los datos para entrar a tu cuenta pueden procesarse en Estados Unidos. La página está publicada en GitHub. También queda una copia en tu dispositivo, para que funcione sin señal.</p>
+  <h3>Cuánto tiempo</h3><p>Hasta que los borres. Al borrar tu cuenta, desaparecen de Arce en el momento. Si alguien cierra Arce, te avisaremos antes para que descargues tu copia.</p>
+  <h3>Tus derechos</h3><p>Puedes ver, corregir, descargar y borrar tus datos desde la app, y retirar tu permiso borrando tu cuenta. Si algo no puedes hacerlo solo, escríbenos.</p>
+  <h3>Solo mayores de 18</h3><p>Arce no está pensada para menores de edad. Si nos enteramos de una cuenta de un menor, la borraremos.</p>
+  <h3>Arce no es un servicio de salud</h3><p>Las cargas, avisos y sugerencias son orientativos. No reemplazan a un médico, un kinesiólogo ni un entrenador.</p>
+  <h3>Si esto cambia</h3><p>Te lo mostraremos al abrir la app y te pediremos aceptarlo de nuevo.</p></div>
+  <button class="btn pri" data-act="priv-x">Entendido</button></div>`;
+  document.body.appendChild(e); e.scrollTop = 0;
+}
+
+/* ----- short welcome ----- */
+function openWelcome() { Auth.w = 0; App.wl = true; showWelcome(); }
+function showWelcome() {
+  const el = $("#auth"), i = Auth.w, n = 4, inst = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches), ios = /iPhone|iPad/.test(navigator.userAgent), and = /Android/.test(navigator.userAgent), first = myName().split(" ")[0];
+  const mix = k => ["hp", "ts"].includes(k) ? "low" : ["gem", "lum"].includes(k) ? "mid" : "ok";
+  const S = [
+    [`<div class="wl-map" inert>${bodyMap(mix)}</div>`, `Hola, ${esc(first)}`, "Arce te ayuda a entrenar con un plan, a saber cuánto peso usar y a ver si de verdad progresas."],
+    [`<div class="wl-sets" aria-hidden="true">${[["1", "60 kg", "8", 1], ["2", "60 kg", "8", 1], ["3", "60 kg", "7", 0]].map(([a, b, c, d]) => `<div class="${d ? "ok" : ""}"><span>${a}</span><b>${b}</b><b>× ${c}</b><i>${d ? "✓" : ""}</i></div>`).join("")}</div>`, "Marca cada serie", "Anota el peso, las repeticiones y tu esfuerzo del 1 al 10 (RPE). Un 8 significa que te sobraban 2 repeticiones. Con eso, Arce calcula tu próxima carga."],
+    [`<svg class="wl-ch" viewBox="0 0 320 150" aria-hidden="true"><path d="M10 40H310M10 80H310M10 120H310" stroke="var(--line)" /><polyline points="20,118 80,104 140,108 200,78 255,58" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M255 58L300 38" stroke="var(--primary)" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/><circle cx="255" cy="58" r="7" fill="var(--good)"/><circle cx="300" cy="38" r="8" fill="var(--bg)" stroke="var(--primary)" stroke-width="4"/></svg>`, "Mira si progresas", "En Progreso ves cómo sube tu fuerza, qué músculos te faltan y cuánto entrenaste cada semana."],
+    ["", "¿Cómo quieres partir?", ""]][i];
+  el.hidden = false; document.body.classList.add("authing"); hideSplash();
+  el.innerHTML = `<div class="auth-in wl"><div class="wl-dots" role="img" aria-label="Paso ${i + 1} de ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
+    ${S[0]}<h1 class="auth-h" tabindex="-1">${S[1]}</h1>${S[2] ? `<p class="sub" style="margin:0;font-size:17px">${S[2]}</p>` : ""}
+    ${i < 3 ? `<button class="btn pri" data-act="wl-next">Siguiente</button>${i ? `<button class="btn ghost" data-act="wl-back">Atrás</button>` : `<button class="btn ghost" data-act="wl-go" data-v="hoy">Saltar</button>`}` : `
+      <button class="wl-o" data-act="wl-go" data-v="biblioteca"><b>Elegir una rutina lista</b><span>La agregas a tu calendario y empiezas</span></button>
+      <button class="wl-o" data-act="wl-go" data-v="calendario"><b>Crear mi propia sesión</b><span>Si ya sabes qué vas a entrenar</span></button>
+      <button class="wl-o" data-act="wl-go" data-v="coach"><b>Tengo un entrenador</b><span>Pon su código y él te planifica</span></button>
+      ${!inst && (ios || and) ? `<p class="auth-note">${ios ? "Para tenerla como app: en Safari, toca Compartir y luego Agregar a inicio." : "Para tenerla como app: en Chrome, abre el menú ⋮ y toca Agregar a la pantalla principal."}</p>` : ""}
+      <p class="muted" style="font-size:14px;margin:0">Arce está en prueba. Si algo falla o no se entiende, cuéntanos en Ajustes, en Enviar opinión.</p><button class="btn ghost" data-act="wl-back">Atrás</button>`}</div>`;
+  el.scrollTop = 0;
+}
+function endWelcome(to) {
+  App.wl = false; hideAuth(); if (Cloud.me) FB.updateDoc(FB.doc(Cloud.db, "users", Cloud.me.uid), { welcome: Date.now() }).catch(() => { });
+  go(to === "coach" ? "ajustes" : to); if (to === "coach") setTimeout(() => { const c = $("#acCode"); if (c) { c.scrollIntoView({ block: "center" }); c.focus(); } }, 50); usePending();
+}
+
+/* ----- opinions ----- */
+const OPK = { idea: "Una idea", falla: "Algo falló", duda: "No se entiende", bien: "Me gustó" };
+function openOpinion() {
+  if (!Cloud.me) return; App.opK = "idea";
+  sheet.innerHTML = `<div class="sheet-in" role="dialog" aria-modal="true" aria-label="Enviar opinión"><div class="sheet-h"><h2 style="flex:1">Enviar opinión</h2><button class="iconbtn" data-act="ed-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-b"><div class="seg" role="group" aria-label="Tipo de opinión" style="flex-wrap:wrap">${Object.entries(OPK).map(([k, t]) => `<button data-act="op-kind" data-v="${k}" aria-pressed="${k === "idea"}">${t}</button>`).join("")}</div>
+      <label class="f">Cuéntanos<textarea class="in" id="opTxt" rows="6" maxlength="2000" placeholder="Ej.: no encontré cómo cambiar un ejercicio mientras entrenaba"></textarea></label>
+      <p class="muted" style="font-size:13px;margin:0">Se envía con tu nombre, tu correo y el tipo de teléfono, para poder responderte y encontrar la falla. No incluye tus entrenamientos.</p></div>
+    <div class="sheet-f"><button class="btn pri" data-act="op-send">Enviar</button><button class="btn" data-act="ed-close">Cancelar</button></div></div>`;
+  sheet.hidden = false; document.body.style.overflow = "hidden";
+}
+const deviceName = () => { const u = navigator.userAgent; return `${/iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "Otro"}, ${innerWidth} px${window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ? ", instalada" : ""}`; };
+function sendOpinion() {
+  const t = ($("#opTxt").value || "").trim(); if (!t) { toast("Escribe tu opinión antes de enviarla"); $("#opTxt").focus(); return; }
+  const ref = FB.doc(Cloud.db, "feedback", uid8() + uid8()); let ok = false; closeEditor();
+  const late = setTimeout(() => { if (!ok) toast("Se enviará cuando vuelva la conexión"); }, 4000);
+  FB.setDoc(ref, { uid: Cloud.me.uid, name: myName().slice(0, 120), email: Cloud.me.email, kind: OPK[App.opK] ? App.opK : "idea", text: t.slice(0, 2000), device: deviceName().slice(0, 80), ver: APP_VER, at: Date.now() })
+    .then(() => { ok = true; clearTimeout(late); toast("¡Gracias! Recibimos tu opinión"); }, () => { ok = true; clearTimeout(late); openOpinion(); $("#opTxt").value = t; toast("No se pudo enviar. Inténtalo de nuevo"); });
+}
+const uid8 = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+async function loadOpinions() {
+  if (!Cloud.admin || Cloud.fbBusy) return; Cloud.fbBusy = true;
+  try { const s = await FB.getDocs(FB.collection(Cloud.db, "feedback")); Cloud.fb = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.at || 0) - (a.at || 0)); Cloud.fbErr = false; } catch (e) { Cloud.fbErr = true; }
+  Cloud.fbBusy = false; if (App.route === "admin") render();
+}
+async function admOp(fn) { try { await fn(); } catch (e) { toast("No se pudo. Revisa tu conexión."); } loadOpinions(); }
+function renderOpinions() {
+  const l = Cloud.fb; if (Cloud.fbErr) return `<section class="panel"><p style="margin:0">No se pudieron cargar. Revisa tu conexión y que las reglas nuevas estén publicadas en Firebase.</p></section>`;
+  if (!l) return `<p class="muted">Cargando…</p>`; if (!l.length) return `<section class="panel"><p style="margin:0">Aún no hay opiniones. Las personas las envían desde Ajustes.</p></section>`;
+  const c = Object.entries(OPK).map(([k, t]) => [t, l.filter(x => x.kind === k).length]).filter(x => x[1]);
+  return `<p class="sub">${c.map(([t, n]) => `${t}: ${n}`).join(" · ")}</p><div class="adm-list">${l.map(o => `<section class="panel stack opr ${o.seen ? "seen" : ""}"><div class="adm-tags"><span>${esc(OPK[o.kind] || "Opinión")}</span>${o.seen ? "" : `<span class="new">Nueva</span>`}</div><p style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(o.text)}</p>
+    <p class="muted" style="margin:0;font-size:13px">${esc(o.name || "Sin nombre")}, ${ago(o.at)} · ${esc(o.device || "")}</p><div class="row">${o.seen ? "" : `<button class="btn small" data-act="op-seen" data-id="${esc(o.id)}">Marcar leída</button>`}${o.email ? `<a class="btn small" href="mailto:${encodeURIComponent(o.email)}?subject=${encodeURIComponent("Tu opinión sobre Arce")}">Responder</a>` : ""}<span class="spacer"></span><button class="btn small ghost adm-del" data-act="op-del" data-id="${esc(o.id)}">Borrar</button></div></section>`).join("")}</div>`;
+}
+/* ----- who is waiting, and seats ----- */
+function renderRequests() {
+  const w = reqWait(), no = (Cloud.reqs || []).filter(r => r.status === "no"), ok = notIn(), used = seatsUsed(), max = seatsMax();
+  const mail = r => `mailto:${encodeURIComponent(r.email || "")}?subject=${encodeURIComponent("Ya puedes entrar a Arce")}&body=${encodeURIComponent(`Hola ${r.name || ""}:\n\nTu cuenta de Arce está aprobada. Entra con este mismo correo: ${location.origin}${location.pathname}\n\nCualquier cosa que no se entienda, cuéntame desde Ajustes, en Enviar opinión.`)}`;
+  const card = (r, btn) => `<section class="panel stack"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="avatar">${esc(initials(r.name || r.email))}</span><div style="flex:1;min-width:0"><b>${esc(r.name || "Sin nombre")}</b><div class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(r.email || "")}</div></div></div><p class="muted" style="margin:0;font-size:13px">Se registró ${ago(r.createdAt)}${r.by ? ` con una invitación de ${esc(r.by)}` : ""}</p><div class="row">${btn}</div></section>`;
+  return `${Cloud.reqErr ? `<section class="panel" style="margin-bottom:14px"><p style="margin:0">Falta publicar las reglas nuevas en Firebase para recibir solicitudes.</p></section>` : ""}
+  <section class="panel seats"><div><b class="num">${used}</b> de <b>${max}</b> cupos usados</div><div class="row"><button class="iconbtn" data-act="adm-seats" data-v="-1" aria-label="Un cupo menos">−</button><button class="iconbtn" data-act="adm-seats" data-v="1" aria-label="Un cupo más">+</button></div></section>
+  ${w.length ? `<h3 class="admh">Quieren entrar (${w.length})</h3><div class="adm-list">${w.map(r => card(r, `<button class="btn small pri" data-act="rq-ok" data-uid="${esc(r.uid)}">Aprobar</button><button class="btn small ghost" data-act="rq-no" data-uid="${esc(r.uid)}">Dejar fuera</button>`)).join("")}</div>` : `<p class="muted">Nadie está esperando.</p>`}
+  ${ok.length ? `<h3 class="admh">Aprobadas, aún no entran (${ok.length})</h3><div class="adm-list">${ok.map(r => card(r, `<a class="btn small" href="${mail(r)}">Avisar por correo</a>`)).join("")}</div>` : ""}
+  ${no.length ? `<details class="more"><summary>Fuera por ahora (${no.length})</summary><div class="adm-list">${no.map(r => card(r, `<button class="btn small" data-act="rq-ok" data-uid="${esc(r.uid)}">Aprobar</button>`)).join("")}</div></details>` : ""}`;
 }
 const ago = ms => { if (!ms) return "sin registro"; const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? "hoy" : d === 1 ? "ayer" : d < 30 ? `hace ${d} días` : fmtShort(new Date(ms).toISOString().slice(0, 10)); };
 function admSearch(v) { App.admQ = v; const q = v.trim().toLowerCase(); document.querySelectorAll(".adm-row").forEach(e => { e.hidden = !!q && !e.dataset.q.includes(q); }); }
@@ -1330,8 +1545,10 @@ function renderAdmin() {
       ${tags.length ? `<div class="adm-tags">${tags.map(t => `<span${/Suspendida|Eliminada/.test(t) ? ` class="off"` : ""}>${t}</span>`).join("")}</div>` : ""}
       ${u.erased ? `<p class="muted" style="margin:0;font-size:13px">Sus datos se borraron y no puede entrar.</p>` : `<p class="muted" style="margin:0;font-size:13px">Último uso: ${ago(u.lastSeen)}${u.createdAt ? ` · Se registró: ${ago(u.createdAt)}` : ""}</p>`}
       ${me ? "" : `<div class="row">${u.blocked ? `<button class="btn small" data-act="adm-unblock" data-uid="${esc(u.uid)}">Reactivar</button>` : `<button class="btn small" data-act="adm-block" data-uid="${esc(u.uid)}">Suspender</button>`}<span class="spacer"></span>${u.erased ? "" : `<button class="btn small ghost adm-del" data-act="adm-erase" data-uid="${esc(u.uid)}">Eliminar</button>`}</div>`}</section>`; };
-  return `<div class="head"><div><h1>Cuentas</h1><p class="sub">Personas que usan Arce.</p></div><div class="row"><button class="btn" data-act="adm-back">Volver</button><button class="btn" data-act="adm-refresh" ${Cloud.dirBusy ? "disabled" : ""}>${Cloud.dirBusy ? "Cargando…" : "Actualizar"}</button></div></div>
-  ${Cloud.dirErr ? `<section class="panel"><p style="margin:0">${esc(Cloud.dirErr)}</p></section>` : !Cloud.dir ? `<p class="muted">Cargando…</p>` : `
+  const tab = ["rq", "op"].includes(App.admT) ? App.admT : App.admT === "all" ? "all" : reqWait().length ? "rq" : "all", nOp = (Cloud.fb || []).filter(o => !o.seen).length;
+  return `<div class="head"><div><h1>Administración</h1><p class="sub">Solo tú ves esta pantalla.</p></div><div class="row"><button class="btn" data-act="adm-back">Volver</button><button class="btn" data-act="adm-refresh" ${Cloud.dirBusy ? "disabled" : ""}>${Cloud.dirBusy ? "Cargando…" : "Actualizar"}</button></div></div>
+  <div class="seg adm-seg" role="group" aria-label="Sección">${[["rq", `Solicitudes${reqWait().length ? ` (${reqWait().length})` : ""}`], ["all", "Cuentas"], ["op", `Opiniones${nOp ? ` (${nOp})` : ""}`]].map(([k, t]) => `<button data-act="adm-tab" data-v="${k}" aria-pressed="${k === tab}">${t}</button>`).join("")}</div>
+  ${tab === "rq" ? renderRequests() : tab === "op" ? renderOpinions() : Cloud.dirErr ? `<section class="panel"><p style="margin:0">${esc(Cloud.dirErr)}</p></section>` : !Cloud.dir ? `<p class="muted">Cargando…</p>` : `
   <div class="ath-kpis adm-kpis">${kpi(live.length, "Personas")}${kpi(F.coach[1].length, "Entrenan a otros")}${kpi(live.filter(u => u.lastSeen >= week).length, "Activas en 7 días")}${kpi(live.filter(u => u.createdAt >= week).length, "Nuevas en 7 días")}</div>
   <div class="seg adm-seg" role="group" aria-label="Filtrar cuentas">${Object.entries(F).map(([k, v]) => `<button data-act="adm-filter" data-v="${k}" aria-pressed="${k === cur}">${v[0]} (${v[1].length})</button>`).join("")}</div>
   <input class="in" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar cuenta" value="${esc(App.admQ || "")}" oninput="admSearch(this.value)">
@@ -2516,7 +2733,7 @@ function render() {
   if (Live.s) return; // the workout covers the page; closing it renders again
   App.renderLater = false;
   const key = focusKey(view), sum = d => { const x = d.querySelector("summary"); return x ? x.textContent.replace(/\d+/g, "") : ""; }, open = [...view.querySelectorAll("details.more")].filter(d => d.open).map(sum);
-  try { view.innerHTML = coachBar() + (viewingOther() && App.route === "ajustes" ? coachSettings() : viewingOther() && App.route === "alumnos" ? coachSettings(true) : r()); }
+  try { view.innerHTML = coachBar() + topNotice() + (viewingOther() && App.route === "ajustes" ? coachSettings() : viewingOther() && App.route === "alumnos" ? coachSettings(true) : r()); }
   catch (e) { console.error(e); view.innerHTML = `<div class="empty"><h3>No se pudo mostrar esta sección</h3><p>Tus datos siguen guardados. Exporta una copia por seguridad y vuelve a abrir la app.</p><button class="btn" data-act="export">Exportar copia (JSON)</button></div>`; }
   if (open.length) view.querySelectorAll("details.more").forEach(d => { if (open.includes(sum(d))) d.open = true; });
   refocus(view, key);
